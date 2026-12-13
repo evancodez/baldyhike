@@ -257,6 +257,8 @@ void main(){
  vec3 base=mix(mix(leaf,soil,gravel),slab,granite);
  base*=.831+.21*noise(q*.048)+.18*noise(q*.127);
 
+ float beach=length(vec2((q.x-1110.)*.032,(q.y-315.+.37*(q.x-1110.))*.119));
+ base=mix(base,soil*vec3(1.37,1.28,1.15),1.-smoothstep(.58,1.16,beach+.18*(b-.5)));
  base=mix(base,soil,roads.r*(1.-roads.g)*(.93-.31*granite));
 
  base*=.72+.32*a+.24*b;

@@ -1,3 +1,4 @@
+import {parking} from './montecito.js'
 import {prepareSites,foundation,paintParking} from './sites.js'
 import {T,bytes,src,clamp,mix} from './world.js'
 export let atlas
@@ -57,7 +58,7 @@ function index(map,obj,x0,z0,x1,z1){
 }
 export function prepare(getHeight){
  base=getHeight
- prepareSites(sites,base)
+ prepareSites([...sites,['lot','Montecito parking','','',parking]],base)
  for(const [kind,list] of [[2,atlas.meadows],[1,atlas.groves]]){
   for(const poly of list){
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity

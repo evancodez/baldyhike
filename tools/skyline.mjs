@@ -40,7 +40,7 @@ try{
   const state=await page.evaluate(a=>window.place(...a),args)
   console.log(file,state)
   assert.equal(state.sites,363)
-  assert.equal(state.lots,53)
+  assert.equal(state.lots,54)
   assert(state.collision)
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
   await page.screenshot({path:'research/'+file+'.jpg',quality:90})

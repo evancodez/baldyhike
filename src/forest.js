@@ -1,3 +1,4 @@
+import {clearCamp} from './montecito.js'
 import {occupied,buildings,entry} from './sites.js'
 import {paintDistrict,canopy,waterAt,nearestLine,biome,atlas} from './region.js'
 import {sun,T,V,renderer,seed,add,material,clamp,mix} from './world.js'
@@ -194,7 +195,7 @@ export function forest(){
  }
  for(let i=0;i<trees.length;i+=3){
   const x=trees[i],z=trees[i+1],h=trees[i+2]*.1
-  if(!(nearestLine(x,z)?.gap<.92))plant(x,z,h,height(x,z),true)
+  if(!clearCamp(x,z)&&!occupied(x,z,1,true)&&!(nearestLine(x,z)?.gap<.92))plant(x,z,h,height(x,z),true)
  }
  for(const [x,z,name] of atlas.giants){
   if(nearestLine(x,z,2)?.gap<4)continue

@@ -1,3 +1,4 @@
+import {dock,pool,poolDeck} from './montecito.js'
 import {village,occupied,entry} from './sites.js'
 import {treeLine,distantTrees} from './highcountry.js'
 import {wildlife,animateDeer,updrafts,soar} from './wildlife.js'
@@ -203,7 +204,8 @@ function move(dt){
  ;[progress,off]=nearest()
  if(!follow)distance=cumulative[progress]
  let y=entry(p.x,p.z,true)??height(p.x,p.z)
- if(Math.abs(p.x-1110)<1.23&&p.z>291&&p.z<318)y=Math.max(y,2253.05)
+ if(poolDeck(p.x,p.z))y=Math.max(y,2256.15)
+ if(dock(p.x,p.z))y=Math.max(y,2253.05)
  p.y=follow?y:mix(p.y,y,1-Math.exp(-dt*23))
  // Keep the original walking cadence for camera motion and quiet footfalls.
  const strideSpeed=speed*(1.72/4)
@@ -225,8 +227,9 @@ function move(dt){
  updateHUD()
 }
 function inLake(x,z){
+ if(pool(x,z))return true
  if(x<1020||x>1210||z<110||z>328)return false
- if(Math.abs(x-1110)<1.22&&z>292)return false
+ if(dock(x,z))return false
  let inside=false
  for(let i=1;i<route.lake.length;i++){
   let [a,b]=route.lake[i-1],[u,v]=route.lake[i]

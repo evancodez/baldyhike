@@ -47,6 +47,10 @@ The game uses 363 building and canopy outlines plus 53 parking polygons in ten e
 
 Run `python3 research/sites.py` and `python3 research/skyline.py` with the research dependencies to rebuild the extracts and wider horizon. Run `python3 research/light.py` after rebuilding the regional elevation grid. With the dev server running, `node tools/skyline.mjs` checks four locations, vehicle collision and the aerial view.
 
+### Montecito landmarks
+
+The two tennis courts, lakeside parking, pool and theatre use [OpenStreetMap](https://www.openstreetmap.org/copyright) geometry (ways 1419151017–18, 314517512–14 and 314521010, ODbL). The lodge combines two intersecting wings. Approximate ridge heights use local 3DEP survey returns, which can include trees. The 2022 aerial image informed dock alignment and roof tones. Cabin features reference [summer lodging descriptions](https://www.mslodge.com/summerlodgingrates). Boats, parked cars, seating, trim, siding and deck furnishings are illustrative.
+
 ## Big Baldy geography
 
 The route starts near the west side of camp. The first meters across the range clearing are an estimate based on the [summer site plan](https://www.mslodge.com/_files/ugd/b1a1d0_bf0035abbc4b491284fb59db18949f75.pdf) and visual inspection of aerial imagery. The geometry then follows [Montecito Camp Road](https://www.openstreetmap.org/way/314517544), [Forest Road 14S57](https://www.openstreetmap.org/way/314517543) and [Big Baldy Ridge](https://www.openstreetmap.org/way/446536172) from the shared junction to the mapped end of the trail. This matches the camp approach described on [SummitPost](https://www.summitpost.org/big-baldy/151699). The road curves are interpolated between mapped points.

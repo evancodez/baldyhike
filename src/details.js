@@ -1,3 +1,4 @@
+import {amenities,clearCamp} from './montecito.js'
 import {occupied,buildings,entry} from './sites.js'
 import {biome,waterAt,nearestLine,atlas,marble} from './region.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -163,7 +164,7 @@ function grow(i,j){
   for(let k=0;k<(meadow?276:205);k++){
    let x=(i+r())*10,z=(j+r())*10
 
-   if(waterAt(x,z)||occupied(x,z,1.3,true)||entry(x,z)!==undefined)continue
+   if(clearCamp(x,z)||waterAt(x,z)||occupied(x,z,1.3,true)||entry(x,z)!==undefined)continue
    let [dist,cover,rock]=ground(x,z)
    if(dist<0&&nearestLine(x,z)?.seg.kind>=2)continue
    let u=r(),v=r(),a=r()*tau,b=.6+r()*.46,s=r(),f=r(),h=height(x,z)
@@ -346,11 +347,14 @@ export function camp(){
  }
  // Oriented cabin footprints. Combine the siding, trim and glazing in batches.
  const groups=new Map()
- function cabin(x,z,w,l,a){
-  const y=height(x,z),floors=w*l>180?2:1,h=3.15*floors,rise=Math.min(2.9,l*.235)
+ function cabin(x,z,w,l,a,id){
+  const main=id===13,forest=id>=10&&id<=12,small=id>=1&&id<=9
+  const y=main?2257.5:height(x,z),floors=[0,10,11,12,13,14,15,16,22].includes(id)?2:1
+  const h=small?2.72:main?6.95:forest?5.1:floors*3.15
+  const rise=main?3.42:Math.min(forest?2.4:2.75,l*.235)
   const cs=Math.cos(a),sn=Math.sin(a)
-  const q=new T.Quaternion().setFromAxisAngle(new V(0,1,0),a)
-  const trim='#e0c7a2',glass='#405257',roof='#494642'
+  const trim=forest?'#553728':'#d2b98d',glass='#344854'
+  const roof=main?'#90796a':id===16?'#91a1ab':small?'#958773':forest?'#584a40':'#846f5f'
   function part(dx,dy,dz,u,v,d,col,tilt=0){
    const geo=cube.clone()
    geo.scale(u,v,d);geo.rotateX(tilt);geo.rotateY(a)
@@ -358,7 +362,7 @@ export function camp(){
    if(!groups.has(col))groups.set(col,[])
    groups.get(col).push(geo)
   }
-  part(0,h/2-1.5,0,w,h+3,l,'#80503a')
+  part(0,h/2-1.5,0,w,h+3,l,forest?'#a16b42':'#80503a')
   part(0,-.63,0,w+.13,2.12,l+.13,'#60564d')
   for(let k=0;k<12;k++){
    let fraction=(k+.5)/12
@@ -384,6 +388,23 @@ export function camp(){
     part(0,level*3.15+.49,i*l/2,w+.12,.21,.21,dark)
    }
   }
+  if(main&&w>40){
+   part(0,.21,-l/2-2.2,w,.42,4.45,'#936445')
+   for(let i=-25;i<=25;i+=2.5)part(i,.85,-l/2-4.32,.13,1.22,.13,dark)
+   for(let k of [.72,1.47])part(0,k,-l/2-4.32,50,.11,.13,wood)
+   for(let i=-21;i<=21;i+=6){
+    part(i,1.15,-l/2-2,1.8,.115,.87,wood)
+    for(let side of [-1,1]){
+     part(i,.82,-l/2-2+side*.71,1.84,.12,.28,wood)
+     part(i+side*.63,.78,-l/2-2,.11,.73,1.41,dark)
+    }
+   }
+  }
+  if(forest){
+   part(-w*.5-.1,2.7,0,.14,4.45,l*.78,glass)
+   for(let k=-2;k<=2;k++)part(-w*.5-.21,2.7,k*l*.19,.14,4.5,.102,trim)
+   part(-w*.5-1.4,.24,0,2.98,.33,l,wood)
+  }
   part(-w*.22,h+rise-.4,-l*.21,.71,3.1,.76,'#655446')
   part(-w*.22,h+rise+1.19,-l*.21,.91,.16,.94,dark)
   part(w*.5+1,.34,0,2.2,.21,3.82,'#8d6240')
@@ -391,7 +412,13 @@ export function camp(){
   for(let s of [-1,1])part(w*.5+1.9,1.57,s*1.7,.19,2.74,.19,wood)
   for(let i=-w/2;i<=w/2;i+=1)for(let j=-l/2;j<=l/2;j+=1)trunks.push([x+i*cs+j*sn,z+j*cs-i*sn,.93])
  }
- for(let building of route.buildings){
+ for(const [id,building] of route.buildings.entries()){
+  if(id===13){
+   // The 55 m lodge bar and perpendicular central wing share the same base.
+   cabin(1217.07,362.04,55.2,13.86,-.886,id)
+   cabin(1215.43,362.4,28.1,13.6,.685,id)
+   continue
+  }
   let area=Infinity,best
   for(let i=1;i<building.length;i++){
    let [x,z]=building[i-1],a=Math.atan2(z-building[i][1],building[i][0]-x)
@@ -403,16 +430,19 @@ export function camp(){
    let u=Math.min(...xs)+w/2,v=Math.min(...zs)+l/2
    best=[u*cs+v*sn,v*cs-u*sn,w,l,a]
   }
-  if(best)cabin(...best)
+  if(best)cabin(...best,id)
  }
- for(let [x,z] of [[987,463],[1001,473],[1014,480],[1035,491],[1085,439],[1101,433],[1116,430]])cabin(x,z,8,7,-.23)
+ amenities((x,y,z,w,h,l,col,a)=>{
+  const geo=cube.clone()
+  geo.scale(w,h,l);geo.rotateY(a);geo.translate(x,y,z)
+  if(!groups.has(col))groups.set(col,[])
+  groups.get(col).push(geo)
+ },trunks,height)
  for(let [col,geos] of groups){
   const m=colorMat(col)
   if(col==='#80503a')m.fragmentShader=m.fragmentShader.replace('(.91+.12*noise(pos.xz*11.+pos.y*71.))','(.76+.27*noise(vec2((pos.x+pos.z)*.29,floor(pos.y*5.)))+.14*noise(vec2((pos.x+pos.z)*.39,pos.y*91.))-.33*step(.953,fract(pos.y*5.)))')
   add(new T.Mesh(mergeGeometries(geos),m))
  }
- for(let k=0;k<26;k++)block(1110,2252.93,292+k,2.45,.23,.976,wood)
- for(let k=0;k<5;k++)for(let d of [-1,1])block(1110+1.14*d,2252.56,292+k*5,.16,2.32,.16,dark)
  let lake=new T.Shape(route.lake.map(([x,z])=>new T.Vector2(x,-z)))
  let water=add(new T.Mesh(new T.ShapeGeometry(lake),material(`void main(){
  vec3 dir=normalize(pos-cameraPosition);

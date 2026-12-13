@@ -13,7 +13,7 @@ export const sights=[
  ['Pear Lake',19266,11096,1.68,.015,'Lakes basin'],
  ['General Grant',-7496,-5757,1.12,.73,'Grant Grove'],
  ['Mount Brewer',35808,-528,1.96,-.158,'Great Western Divide'],
- ['Montecito Sequoia',1110,294,-2.92,-.06,'Camp dock'],
+ ['Montecito Sequoia',1122,294,-2.92,-.06,'Camp dock'],
  ['Giant Forest Museum',9851,14938,.762,.14,'Giant Forest'],
  ['Wuksachi Lodge',11804,10039,2.83,.06,'Wuksachi Village'],
  ['Lodgepole Visitor Center',13568,10627,1.016,.13,'Marble Fork'],
