@@ -172,7 +172,7 @@ function move(dt){
  let input=pad.x||pad.y||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD
  if(input)follow=false
  let fast=keys.Space||pad.boost,run=keys.ShiftLeft||keys.ShiftRight||pad.gas
- let pace=fast?32:run?7.4:1.72
+ let pace=fast?36:run?14:4
  let side=(keys.KeyD?1:0)-(keys.KeyA?1:0),fwd=(keys.KeyW?1:0)-(keys.KeyS?1:0)
  if(pad.x||pad.y){side=pad.x;fwd=-pad.y;pace*=Math.hypot(side,fwd)}
  if(keys.ArrowRight||keys.ArrowLeft){yaw+=dt*(keys.ArrowRight?-1.55:1.55);freeLook=now+3}
@@ -205,7 +205,9 @@ function move(dt){
  let y=entry(p.x,p.z,true)??height(p.x,p.z)
  if(Math.abs(p.x-1110)<1.23&&p.z>291&&p.z<318)y=Math.max(y,2253.05)
  p.y=follow?y:mix(p.y,y,1-Math.exp(-dt*23))
- if(speed>0)steps+=dt*Math.min(15,5.85*speed)
+ // Keep the original walking cadence for camera motion and quiet footfalls.
+ const strideSpeed=speed*(1.72/4)
+ if(speed>0)steps+=dt*Math.min(15,5.85*strideSpeed)
  camera.position.copy(p);camera.position.y+=1.68+(bob?.023*Math.sin(steps)*Math.min(1,speed):0)
  camera.rotation.set(pitch,yaw+Math.PI,0,'YXZ')
  if(!localTrail&&!summited&&p.distanceTo(trail[route.summit])<(follow?.1:3)){
@@ -219,7 +221,7 @@ function move(dt){
  if(!localTrail&&!arrived&&p.distanceTo(trail.at(-1))<5){
   arrived=true;show('<strong>Baldy Extreme</strong>South ridge &nbsp; · &nbsp; End of the trail',7000)
  }
- ambience(now,input||follow?speed:0,ground(p.x,p.z)[2]>.55)
+ ambience(now,input||follow?strideSpeed:0,ground(p.x,p.z)[2]>.55)
  updateHUD()
 }
 function inLake(x,z){
