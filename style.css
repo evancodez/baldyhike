@@ -86,3 +86,16 @@ dialog:has(#atlas){width:min(1080px,95vw);padding:28px 32px}
 #padHelp{display:none;color:#ffdf9f;font-size:14px;margin-top:20px}
 .controller .tip{font-size:0}
 .controller .tip:after{content:'LB / RB   Change mode      ·      D-pad   Choose route      ·      A   Start      ·      Y   Big Baldy stops      ·      B   Back';white-space:pre-wrap;font-size:13px}
+#guide{width:auto;padding:0 18px;font-size:14px;gap:9px}
+dialog:has(#sights){width:min(1090px,94vw)}
+.guideHead{margin:-8px 0 20px;color:#e6e2d5;font-size:14px;line-height:1.6}
+.guideHead span{color:var(--gold);margin-right:22px;font-weight:600}
+#sights{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+#sights button{position:relative;overflow:hidden;aspect-ratio:1.55;border-radius:12px;padding:0;border:1px solid #fff3;text-align:left;background:#2d3b32}
+#sights button img{width:100%;height:100%;object-fit:cover;transition:transform .45s}
+#sights button:hover img{transform:scale(1.06)}
+#sights span{position:absolute;bottom:0;left:0;width:100%;font:21px Georgia,serif;background:linear-gradient(transparent,#091312df);padding:40px 14px 13px;text-shadow:0 1px 5px #000a}
+#sights small{display:block;color:var(--gold);font:600 10px -apple-system,sans-serif;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:5px}
+#sights .collected:after{position:absolute;right:10px;top:10px;content:'✓';border-radius:50%;padding:4px 7px;background:var(--gold);color:#173324}
+@media(max-width:920px){#sights{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){#sights{grid-template-columns:repeat(2,1fr)}#sights span{font-size:16px;padding:26px 7px 8px}#sights small{letter-spacing:0;font-size:9px}.brand{display:none}}

@@ -1,10 +1,12 @@
+import {wildlife,animateDeer,updrafts,soar} from './wildlife.js'
+import {sights,guide,viewpoint,takePhoto} from './guide.js'
 import {readPad,controller,rumble} from './pad.js'
 import {cascades} from './falls.js'
 import {prepareMap,navigatorMap,worldMap} from './map.js'
 import {car,auto,drive,blocked,park,plane,flight,launchFlight,fly} from './vehicles.js'
 import {inside,atlas,nearestLine} from './region.js'
-let mode='walk',orbit=0,look=0
-import {T,V,scene,camera,clock,renderer,draw,sky,src,quality,clamp,mix} from './world.js'
+let mode='walk',orbit=0,look=0,photo=false,zoom=false
+import {lighting,timeOfDay,period,T,V,scene,camera,clock,renderer,draw,sky,src,quality,clamp,mix} from './world.js'
 import {load,terrain,detail,route,pt,height,ground} from './terrain.js'
 import {forest,refreshForest,trunks,forestHits} from './forest.js'
 import {camp,debris,scatter,rockHits,pollen} from './details.js'
@@ -232,12 +234,15 @@ function updateHUD(){
  if(localTrail)zone=localTrail
  if(off>180)zone=nearestLine(p.x,p.z)?.seg.name||'Sierra Nevada'
  let deg=(180-yaw*180/Math.PI%360+360)%360,dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]
- const state=[zone,Math.round(p.y*3.28084),Math.round(deg),Math.round(off*3.281),Math.round(distance/16.0934),follow].join()
+ const vista=viewpoint(p)
+ if(vista&&off>9)zone=vista.name
+ const state=[vista?.name,zone,Math.round(p.y*3.28084),Math.round(deg),Math.round(off*3.281),Math.round(distance/16.0934),follow].join()
  if(lastHUD===state)return
  lastHUD=state
  $('place').innerHTML='<small>'+Math.round(p.y*3.28084).toLocaleString('en-US')+' FT</small>'+zone
  $('compass').textContent=dir+'  ·  '+Math.round(deg)+'°'
  $('info').innerHTML='<small>'+(off>9?'Off trail':localTrail?'To end':south?'Baldy Extreme':'To summit')+'</small>'+(off>9?Math.round(off*3.281)+' ft to trail':(((south?total:summitDistance)-distance)/1609.34).toFixed(2)+' mi')
+ if(vista&&off>9)$('info').innerHTML='<small>'+vista.area+'</small>'+(controller?'Right stick':'P')+' · Photograph view'
  $('hints').innerHTML='<kbd>F</kbd>'+(follow?'Stop':'Follow')+'<kbd>Shift</kbd>Sprint<kbd>G</kbd>Drive<kbd>V</kbd>Fly<kbd>M</kbd>Map<kbd>Esc</kbd>Menu'
 }
 function animate(t){
@@ -253,10 +258,19 @@ function animate(t){
   else titleCamera()
 
   if(controller&&playing){
-   const hint=mode==='walk'?'A  Follow · RT  Sprint · RB  Boost · X  Drive · Y  Fly':mode==='drive'?'RT / LT  Drive · LB  Brake · A  Camera · B  Walk':'Left stick  Fly · RT / LT  Throttle · RB  Boost · B  Walk'
+   const hint=mode==='walk'?'A  Follow · B  Guide · RT  Sprint · RB  Boost · X  Drive · Y  Fly':mode==='drive'?'RT / LT  Drive · LB  Brake · A  Camera · B  Walk':'Left stick  Fly · RT / LT  Throttle · RB  Boost · B  Walk'
    if($('hints').textContent!==hint+' · View  Map')$('hints').textContent=hint+' · View  Map'
   }
-  refresh();draw(mode);motor(mode,speed,p)
+  const target=zoom?24:65
+  if(Math.abs(camera.fov-target)>.04){
+   camera.fov=mix(camera.fov,target,1-Math.exp(-dt*15))
+   camera.updateProjectionMatrix()
+  }
+  refresh();animateDeer(dt,now,camera.position,mode);soar(now,camera.position);draw(mode);motor(mode,speed,p)
+  if(photo){
+   photo=false
+   takePhoto(canvas,p,localTrail,show)
+  }
  }
  requestAnimationFrame(animate)
 }
@@ -274,6 +288,7 @@ function selectTrail(points,name){
  summitDistance=name?total:cumulative[route.summit]
 }
 function start(i,custom=false){
+ zoom=false
  if(!custom)selectTrail(original,'')
  mode="walk";onFoot()
  clearTimeout(noticeTimer);$('notice').style.opacity=0
@@ -290,23 +305,46 @@ function toggleSound(){
  sound(!audible);$('waves').setAttribute('d',audible?'M15.5 8q4 4 0 8M18 5q7 7 0 14':'M16 9l6 6m0-6-6 6')
  if($('toggleSound'))$('toggleSound').textContent=audible?'On':'Off'
 }
+function travel(s){
+ const q=closest(s.x,s.z,1)
+ const i=hikeLine(q.seg.line[2],q.seg.name,q)
+ start(i,true);p.copy(pt(s.x,s.z));yaw=s.yaw;pitch=s.pitch
+ if(s.index===3){
+  const t=atlas.lines.find(l=>l[3]==='2-13-216')
+  hikeLine(t[2],t[1]);arrived=true
+ }
+ if(s.index===7){selectTrail(original,'');summited=true;arrived=false}
+ if(s.index===11)selectTrail(original,'')
+ lastHUD='';last.x=Infinity
+ show('<strong>'+s.name+'</strong>'+s.area+' &nbsp; · &nbsp; Z to zoom &nbsp; · &nbsp; P to photograph',3700)
+}
+function fieldGuide(){guide(dialog,travel)}
+function lightingChange(i){
+ timeOfDay(i);$('lighting').textContent=lighting[i]
+ if(playing)show(lighting[i],1400)
+}
 function settings(){
  dialog(playing?'Paused':'Settings',`
  <div class="row">Graphics<select id="quality" aria-label="Graphics"><option>Balanced</option><option>High</option><option>Ultra</option></select></div>
+ <div class="row">Light<select id="light" aria-label="Light"><option>Afternoon</option><option>Golden hour</option><option>Sunset</option></select></div>
  <div class="row">Sound<button id="toggleSound">${audible?'On':'Off'}</button></div>
  <label class="row">Footsteps<input id="steps" type="range" min="0" max="100" value="${footVolume}"></label>
  <label class="row">Mouse sensitivity<input type="range" min="5" max="50" value="${sensitivity*10000}" id="sensitivity"></label>
  <label class="row">Walking motion<input type="checkbox" id="motion" ${bob?'checked':''}></label>
+ <button class="secondary" id="openGuide">Field guide</button>
+ <p>J opens the field guide. T changes the light. Z zooms in and out. P saves a clean photo and updates the guide when nearby.</p>
  <p>M opens the park map. G drives the nearest road, X places the 4×4 nearby and V takes flight. Press the same key again to walk.<br><br>Drive with WASD, brake with Space, hold X for rock crawling, boost with Shift, change camera with C and recover with R. In flight use A/D to bank, ↑/↓ to climb or dive, W/S for speed, Space to boost and R to center the camera.<br><br>Walk with WASD. Look with the mouse or arrow keys. Hold Shift to sprint or Space to go much faster. Press F to follow or stop, R to return to the trail, M for the map and H to hide the display.</p>
- <details><summary>Controller controls</summary><p>Left stick moves, steers or banks and pitches. Right stick looks around. RT sprints or accelerates. LT reverses or reduces throttle. RB boosts. LB brakes. Press a stick to crawl in the SUV. A follows a trail or changes camera. X drives, Y flies, B returns to foot. D-pad up recovers, right brings the SUV to you, down hides the display and left toggles sound. View opens the map. Menu pauses. PlayStation equivalents for A, B, X, Y are cross, circle, square and triangle.</p></details>
- <details><summary>Landscape credits</summary><p>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, resampled). NPS park atlases, USGS 3DEP lidar and Terrain Tiles on AWS. Route and buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> (ODbL). Surface scans by <a href="https://polyhaven.com" target="_blank">Poly Haven</a> (CC0). Camp features, vegetation and trail details are approximations.</p></details><button class="primary" id="resume">${playing?'Resume':'Done'}</button>${playing?'<button class="secondary" id="showMap">Park map</button><button class="secondary" id="back">Return to title</button>':''}`)
+ <details><summary>Controller controls</summary><p>Left stick moves, steers or banks and pitches. Right stick looks around. RT sprints or accelerates. LT reverses or reduces throttle. RB boosts. LB brakes. Press a stick to crawl in the SUV. A follows a trail or changes camera. X drives, Y flies, B returns to foot. On foot, B opens the field guide, pressing the left stick zooms and pressing the right stick takes a photo. D-pad up recovers, right brings the SUV to you, down hides the display and left toggles sound. View opens the map. Menu pauses. PlayStation equivalents for A, B, X, Y are cross, circle, square and triangle.</p></details>
+ <details><summary>Landscape credits</summary><p>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, resampled). USDA NAIP 2022 orthoimagery via California Department of Fish and Wildlife. NPS park atlases, USGS 3DEP lidar and Terrain Tiles on AWS. Route and buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> (ODbL). Surface scans by <a href="https://polyhaven.com" target="_blank">Poly Haven</a> (CC0). Camp features, vegetation and trail details are approximations.</p></details><button class="primary" id="resume">${playing?'Resume':'Done'}</button>${playing?'<button class="secondary" id="showMap">Park map</button><button class="secondary" id="back">Return to title</button>':''}`)
+ $('light').value=lighting[period];$('light').onchange=e=>lightingChange(e.target.selectedIndex)
+ $('openGuide').onclick=fieldGuide
  $('quality').value=qualityMode;$('quality').onchange=e=>{qualityMode=e.target.value;qualityChange()}
  $('steps').oninput=e=>setFootVolume(Number(e.target.value))
  $('motion').onchange=e=>bob=e.target.checked;$('sensitivity').oninput=e=>sensitivity=e.target.value/10000
  $('toggleSound').onclick=toggleSound;$('resume').onclick=resume
  if(playing){
   $('showMap').onclick=map
-  $('back').onclick=()=>{onFoot();playing=false;keys={};panel.close();$('frame').classList.remove('play');$('frame').hidden=false;$('hud').hidden=true;show('');last.x=-5000}
+  $('back').onclick=()=>{onFoot();playing=false;zoom=false;keys={};panel.close();$('frame').classList.remove('play');$('frame').hidden=false;$('hud').hidden=true;show('');last.x=-5000}
  }
 }
 function hikeLine(path,name,q){
@@ -371,6 +409,7 @@ window.onblur=()=>{keys={};if(playing&&!panel.open)settings()}
 window.onkeyup=e=>{keys[e.code]=false}
 window.onkeydown=e=>{
  if(panel.open){
+  if(e.code==='KeyJ'&&$('sights'))resume()
   if(e.code==='KeyM'&&($('chart')||$('atlas'))&&e.target.tagName!=='INPUT')resume()
   return
  }
@@ -379,6 +418,10 @@ window.onkeydown=e=>{
  action(e.code)
 }
 function action(code){
+ if(code==='KeyJ')return fieldGuide()
+ if(code==='KeyT')return lightingChange((period+1)%lighting.length)
+ if(playing&&code==='KeyP'){photo=true;return}
+ if(playing&&code==='KeyZ'){zoom=!zoom;return}
  if(code==='KeyM')return map()
  if(code==='KeyB')return toggleSound()
  if(!playing){if(code==='Enter')start(0);return}
@@ -418,11 +461,14 @@ async function init(){
  const miles=k=>Math.floor(atlas.lines.reduce((sum,[kind,,path])=>k.includes(kind)?sum+path.reduce((d,[x,z],i)=>i?d+Math.hypot(x-path[i-1][0],z-path[i-1][1]):d,0):sum,0)/1609.344)
  $('miles').textContent=miles([1]).toLocaleString('en-US')+' mi of trail sections'
  $('roads').textContent=miles([2,3])+' mi of roads'
- qualityChange();sky();terrain();cascades();forest();camp();debris();pollen();titleCamera();refresh();draw(mode);motor(mode,speed,p)
+ qualityChange();sky();terrain();cascades();forest();camp();wildlife();updrafts();debris();pollen();titleCamera();refresh();draw(mode);motor(mode,speed,p)
+ $('guide').disabled=false;$('guide').onclick=fieldGuide
  ready=true;$('start').disabled=$('map').disabled=false;$('start').querySelector('span').textContent='Hike Big Baldy'
  $('tok').disabled=false;$('tok').onclick=()=>{const l=atlas.lines.find(t=>t[3]==='2-13-216');start(hikeLine(l[2],l[1]),true)}
  $('fly').disabled=false;$('fly').onclick=()=>beginFlight()
  $('drive').disabled=false;$('drive').onclick=()=>beginDrive()
+ const args=new URLSearchParams(location.search)
+ if(args.has('vista')&&sights[args.get('vista')])travel(sights[args.get('vista')])
  if(location.search.includes('four')){
   const l=atlas.lines.find(t=>t[3]==='2-14-2109')
   const [x,z]=l[2][Math.floor(l[2].length*.62)]

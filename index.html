@@ -11,7 +11,7 @@
 <header>
 <div class="brand"><svg width="55" height="36" viewBox="0 0 68 40"><path d="M2 34 21 11 27 17 38 3 65 34 50 27 45 29 35 20 28 26 22 23 14 31 M18 35 27 29 31 30 40 22 M38 4 35 13 29 18 26 24 M21 11 20 18 14 25 M46 14 44 18 53 26"/></svg><span>SIERRA NEVADA</span></div>
 <div id="place"></div>
-<nav>
+<nav><button id="guide" title="Field guide (J)" disabled><svg><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg>Field guide</button>
 <button id="audio" title="Sound (B)" aria-label="Toggle sound"><svg><path d="M3 9 H7 L12 5V19L7 15H3Z"/><path id="waves" d="M15.5 8q4 4 0 8M18 5q7 7 0 14"/></svg></button>
 <button id="settings" title="Settings" aria-label="Settings"><svg><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.4"/><circle cx="16" cy="17" r="2.4"/></svg></button>
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
@@ -23,7 +23,7 @@
 <div id="stats">
 <span><svg><path d="M7 6a2.3 2.3 0 1 1-4.6 0A2.3 2.3 0 0 1 7 6zm0 0h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10m4.6 0a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0z"/></svg><b id="miles" style="font-weight:inherit">Hiking trails</b></span>
 <span><svg><path d="m2 19 6-10 3 5 5-9 7 14H2Zm11.5-9.5L16 12l2.5-2"/></svg><b id="roads" style="font-weight:inherit">Park roads</b></span>
-<span><svg><path d="M2 17h20M6 20h12M6 14a6 6 0 0 1 12 0M12 3v2M5 6l1 1m12 0 1-1M2 12h1m18 0h1"/></svg>Golden hour</span>
+<span><svg><path d="M2 17h20M6 20h12M6 14a6 6 0 0 1 12 0M12 3v2M5 6l1 1m12 0 1-1M2 12h1m18 0h1"/></svg><b id="lighting" style="font-weight:inherit">Golden hour</b></span>
 </div>
 <div class="actions">
 <button class="primary" id="start" disabled><span>Preparing trail…</span><svg><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>

@@ -18,6 +18,13 @@ const shadow=new T.WebGLRenderTarget(2048,2048)
 shadow.depthTexture=new T.DepthTexture(2048,2048,T.UnsignedIntType)
 const project=new T.Matrix4(), uniforms={eye:{value:camera.position},sun:{value:sun},time:clock,lightVP:{value:project},shadowMapTex:{value:shadow.depthTexture},pass:{value:0},pixel:{value:1/2048}}
 let last=new V(1e6,0,0)
+export const lighting=['Afternoon','Golden hour','Sunset']
+export let period=1
+export function timeOfDay(index){
+ period=index
+ sun.set(...[[-.66,.82,.36],[-.96,.39,-.16],[-.937,.121,-.326]][index]).normalize()
+ last.x=Infinity
+}
 export function quality(mode){
  configure(mode);const high=mode==="Ultra"
  const s=high?4096:2048;shadow.setSize(s,s);uniforms.pixel.value=1/s;last.set(1e6,0,0)
@@ -74,8 +81,14 @@ float visibility(vec3 p,float farLight){
 vec3 air(vec3 c,vec3 p){
  vec3 ray=p-cameraPosition;float d=length(ray);
  float mu=max(0.,dot(normalize(ray),sun));
- vec3 haze=mix(vec3(.62,.701,.79),vec3(1.,.77,.48),pow(mu,5.));
- float scatter=.23*(1.-exp(-.003*d))+.60*(1.-exp(-.000049*d))+.18*(1.-exp(-d*.000015));
+ float sunset=1.-smoothstep(.1,.385,sun.y);
+ vec3 haze=mix(vec3(.571,.673,.788),vec3(1.,.754,.49),pow(mu,5.));
+ haze=mix(haze,mix(vec3(.561,.484,.602),vec3(1.,.554,.293),pow(mu,3.)),sunset);
+ float valley=clamp((2700.-min(p.y,cameraPosition.y))/2200.,0.,1.);
+
+ float scatter=.13*(1.-exp(-.003*d))+.68*(1.-exp(-(.000045+.000034*valley)*d))+.19*(1.-exp(-d*.000018));
+ c*=mix(vec3(1.),vec3(.81,.701,.672),sunset*.79);
+
  c=mix(c,haze,scatter);
  c+=vec3(1.,.66,.25)*(.12*pow(mu,10.)+.55*pow(mu,95.))*smoothstep(1.,78.,d);
  return c;
@@ -83,7 +96,11 @@ vec3 air(vec3 c,vec3 p){
 vec3 light(vec3 base,vec3 n,float ao,float vis){
  float diffuse=max(dot(n,sun),0.);
  vec3 fill=mix(vec3(.28,.245,.22),vec3(.66,.70,.77),n.y*.5+.5);
- vec3 result=base*(fill*ao+vec3(1.12,.818,.49)*vis*sqrt(diffuse));
+ float dusk=1.-smoothstep(.1,.39,sun.y);
+ vec3 sunColor=mix(vec3(1.055,.846,.613),vec3(1.37,.695,.304),dusk);
+ sunColor=mix(sunColor,vec3(.945,.924,.846),smoothstep(.38,.79,sun.y));
+ fill=mix(fill,fill*vec3(.87,.844,1.013),dusk);
+ vec3 result=base*(fill*ao+sunColor*vis*sqrt(diffuse));
  return result/(1.+.5*max(vec3(0.),result-.82));
 }
 `
@@ -118,17 +135,39 @@ export function material(frag,params={},vertex='',opts={}){
 }
 export function sky(){
  const sky=add(new T.Mesh(new T.SphereGeometry(84000,48,28),material(`
- void main(){
+
+void main(){
  vec3 d=normalize(pos-cameraPosition);
  float f=max(0.,d.y),m=clamp(dot(d,sun),0.,1.);
- vec3 horizon=mix(vec3(.95,.876,.754),vec3(1.,.765,.44),pow(m,4.));
- vec3 c=mix(horizon,vec3(.205,.451,.701),1.-exp(-3.75*pow(f,.88)));
- vec2 q=d.xz/(f+.04)*vec2(2.9,5.)+vec2(time*.002,0);
- float cloud=noise(q)*.50+noise(q*2.15)*.26+noise(q*4.7)*.135+noise(q*10.)*.07+noise(q*20.)*.035;
- c=mix(c,vec3(1.,.965,.91),smoothstep(.56,.77,cloud)*.72*smoothstep(.02,.21,f));
- c+=vec3(1.,.69,.36)*(.37*pow(m,11.)+.65*pow(m,185.)+.85*pow(m,1700.));
- c=mix(c,vec3(1.,1.,.946),smoothstep(.999971,.999985,m));
+ float dusk=1.-smoothstep(.085,.36,sun.y);
+ float day=smoothstep(.4,.88,sun.y);
+ vec3 horizon=mix(vec3(.844,.837,.78),vec3(.96,.721,.47),pow(m,4.));
+ horizon=mix(horizon,vec3(.96,.516,.284),dusk*(.32+.57*m));
+ vec3 zenith=mix(vec3(.113,.295,.529),vec3(.084,.156,.314),dusk);
+ vec3 c=mix(horizon,zenith,1.-exp(-3.14*pow(f,.79)));
+ c=mix(c,vec3(.067,.34,.601),day*f*.38);
+ // Wind shears high ice clouds across a lower layer of sunlit cumulus.
+ vec2 q=d.xz/(f+.065)*vec2(1.52,1.62)+vec2(time*.00165,0)+eye.xz*.00021+vec2(2.15,1.78);
+ float turbulence=noise(q*.75);
+ vec2 curl=q+vec2(noise(q*1.72),noise(q*1.64+42.))*.31;
+ float detail=noise(curl*7.1)*.53+noise(curl*15.2)*.28+noise(curl*32.)*.13+noise(curl*68.)*.06;
+ float body=turbulence*.35+noise(curl*1.5)*.24+noise(curl*3.1)*.17+detail*.24;
+ float cloud=smoothstep(.511,.63,body);
+ float volume=smoothstep(.52,.74,body);
+ float rim=max(0.,body-noise((curl+sun.xz*.086)*1.5));
+ vec3 low=mix(vec3(.443,.533,.638),vec3(.355,.262,.343),dusk);
+ vec3 high=mix(vec3(1.,.962,.867),vec3(1.,.603,.362),dusk);
+ vec3 white=mix(high,low,volume*.82+.14*(1.-detail))+high*rim*.47;
+ vec2 highq=vec2(d.x*.78-d.z*.62,d.x*.62+d.z*.78)/(f+.22);
+ vec2 w=highq*vec2(2.,8.)+turbulence*1.08;
+ float wisps=smoothstep(.55,.77,noise(w)*.56+noise(w*2.4)*.28+noise(w*5.)*.16);
+ c=mix(c,high,wisps*.16*smoothstep(.03,.24,f));
+ c=mix(c,white,cloud*smoothstep(.015,.24,f)*.96);
+ vec3 glow=mix(vec3(1.,.74,.41),vec3(1.,.48,.18),dusk);
+ c+=glow*(.31*pow(m,9.)+.41*pow(m,97.)+.63*pow(m,1400.))*(1.-.74*volume*smoothstep(.015,.24,f));
+ c=mix(c,vec3(1.,1.,.955),smoothstep(.99997,.99999,m));
  gl_FragColor=vec4(c,1.);
- }`,{},'pos=cameraPosition+position;',{side:T.BackSide,depthWrite:false})),false)
+}
+`,{},'pos=cameraPosition+position;',{side:T.BackSide,depthWrite:false})),false)
  sky.frustumCulled=false;sky.renderOrder=100
 }

@@ -3,14 +3,14 @@ export let atlas
 export const inside=(x,z)=>x>-24320&&x<73472&&z>-61184&&z<48896
 const cells=new Map(),bios=new Map()
 let base,dem,cover
-export let landscape,marble,tokopah
+export let landscape,marble,tokopah,reliefHeight
 function cell(x,z){
  return (clamp(Math.round((x+24576)/24),0,4096)+4097*clamp(Math.round((z+61440)/24),0,4608))*4
 }
 export const canopy=(x,z)=>cover[cell(x,z)]/255
 export const waterAt=(x,z)=>cover[cell(x,z)+2]===255
 const key=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32)
-async function unpack(name){
+export async function unpack(name){
  const data=await bytes(name)
  const a=new Uint8Array(data)
  if(a[0]!==31||a[1]!==139)return data
@@ -22,7 +22,7 @@ export function regionalHeight(x,z){
  return .5*mix(mix(dem[i],dem[i+1],u%1),mix(dem[i+4097],dem[i+4098],u%1),v%1)
 }
 export async function readAtlas(){
- const [h,a,data,falls,stream]=await Promise.all([unpack('sierra.gz'),unpack('atlas.gz'),unpack('cover.gz'),unpack('tokopah.gz'),fetch(src('marble.json')).then(r=>r.json())])
+ const [h,a,data,falls,stream,basins]=await Promise.all([unpack('sierra.gz'),unpack('atlas.gz'),unpack('cover.gz'),unpack('tokopah.gz'),fetch(src('marble.json')).then(r=>r.json()),unpack('basins.gz')])
  tokopah=new Int16Array(falls)
  for(let j=0;j<tokopah.length;j+=3900)for(let i=j+1;i<j+3900;i++)tokopah[i]+=tokopah[i-1]
  marble=stream
@@ -32,6 +32,15 @@ export async function readAtlas(){
  landscape.generateMipmaps=true;landscape.needsUpdate=true
  dem=new Int16Array(h)
  for(let j=0;j<dem.length;j+=4097)for(let i=j+1;i<j+4097;i++)dem[i]+=dem[i-1]
+ const levels=new Uint16Array(basins)
+ for(let i=0;i<levels.length;i+=3){
+  const k=levels[i]+4097*levels[i+1]
+  dem[k]=levels[i+2];cover[k*4+2]=255
+ }
+ const rg=new Uint8Array(dem.length*2)
+ for(let k=0;k<dem.length;k++){rg[2*k]=dem[k]>>8;rg[2*k+1]=dem[k]&255}
+ reliefHeight=new T.DataTexture(rg,4097,4609,T.RGFormat)
+ reliefHeight.magFilter=reliefHeight.minFilter=T.LinearFilter;reliefHeight.needsUpdate=true
  atlas=JSON.parse(new TextDecoder().decode(a))
  const river=atlas.lines.find(l=>l[3]==='4-3-9')
  river[2]=[...river[2].filter(q=>q[0]<marble[0][0]),...marble,...river[2].filter(q=>q[0]>marble.at(-1)[0])]
@@ -46,7 +55,7 @@ function index(map,obj,x0,z0,x1,z1){
 }
 export function prepare(getHeight){
  base=getHeight
- for(const [kind,list] of [[1,atlas.groves],[2,atlas.meadows]]){
+ for(const [kind,list] of [[2,atlas.meadows],[1,atlas.groves]]){
   for(const poly of list){
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
    for(const [x,z] of poly){x0=Math.min(x,x0);z0=Math.min(z,z0);x1=Math.max(x,x1);z1=Math.max(z,z1)}

@@ -68,6 +68,12 @@ export function barkMat(log=false){
   vec3 t=normalize(cross(n,vec3(0.,1.,.004)));
   vec3 b=normalize(n+t*norm.x*.62+vec3(0.,1.,0.)*norm.y*.45);
   vec3 base=texture2D(bark,tex).rgb*vec3(1.16,1.02,.91)*tint;
+  float scale=clamp((tex.y+.2)*1.4,0.,1.);
+  float strand=noise(tex*vec2(44.,2.8)+norm.xy*.15);
+  float crest=smoothstep(.18,.63,strand);
+  float moss=smoothstep(.58,.76,noise(pos.xz*2.37+vec2(pos.y*.55))+.11*norm.x);
+  base*=.71+.36*crest+.08*scale;
+  base=mix(base,vec3(.258,.287,.143)*(.68+.5*crest),moss*(1.-.5*scale)*.65);
   gl_FragColor=vec4(air(light(base,b,.84,visibility(pos+n*.037,.49)),pos),1.);
  }`,{...tex,transition:log?new T.Vector2(37,60):blend},'',{vertexColors:!log,side:T.DoubleSide})
 }
@@ -81,9 +87,10 @@ class Geo {
   const axis=b.clone().sub(a).normalize(),right=new V(0,0,1).cross(axis).normalize(),up=axis.clone().cross(right),start=this.p.length/3
   for(let i=0;i<=segments;i++){
    const k=i*TAU/segments,n=right.clone().multiplyScalar(Math.cos(k)).addScaledVector(up,Math.sin(k))
+   const flute=segments>8?1+.048*Math.cos(k*5)+.036*Math.sin(k*7):1
    const t=new V(shade,shade,shade),u=i/segments*(segments>6?1.8:.4)
-   this.vert(a.clone().addScaledVector(n,r),n,u,v,t)
-   this.vert(b.clone().addScaledVector(n,s),n,u,v+a.distanceTo(b)*.35,t)
+   this.vert(a.clone().addScaledVector(n,r*flute),n,u,v,t)
+   this.vert(b.clone().addScaledVector(n,s*flute),n,u,v+a.distanceTo(b)*.35,t)
    let j=start+i*2;if(i)this.quad(j-2,j,j+1,j-1)
   }
  }
@@ -119,7 +126,7 @@ function species(type,leaf,bark){
  const crown=pine?.43+R()*.18:.085+R()*.19
  const spread=(pine?4.4:3.9)*(.8+R()*.42),rad=pine?.51:.411
  const pos=t=>new V(.34*t*Math.sin(4*t+type),t*h,.56*t*Math.cos(t*5+type))
- const radius=t=>rad*(1-t*.96)*(1+Math.pow(1-t,60)*.71)
+ const radius=t=>rad*(1-t*.96)*(1+Math.pow(1-t,42)*.52)
  for(let i=0;i<16;i++){
   let t=i/16
   g.limb(pos(t),pos(t+1/16),radius(t),radius(t+1/16),12,1,t*h*.35)
@@ -127,7 +134,7 @@ function species(type,leaf,bark){
  g.limb(new V(0,-1.4,0),new V(),rad*1.86,radius(0),12,.58)
  for(let i=0;i<9;i++){
   const a=TAU*i/9
-  g.limb(new V(0,.44,0),new V(1.55*Math.cos(a),-.31,1.55*Math.sin(a)),.28,.09,5,.72)
+  g.limb(new V(0,.44,0),new V(1.68*Math.cos(a),-.21,1.68*Math.sin(a)),.25,.058,5,.72)
  }
  let a=R()
  for(let i=0;i<163;i++){

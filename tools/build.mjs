@@ -1,8 +1,17 @@
+import {gzipSync} from 'node:zlib'
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 const result=await build({entryPoints:['src/main.js'],bundle:true,write:false,minify:true,format:'iife',legalComments:'inline',target:'es2022'})
 let assets={}
 for(let file of readdirSync('public/assets')){
+ // Store adjacent elevation differences losslessly in the standalone game.
+ if(file==='height.bin'){
+  const data=readFileSync('public/assets/'+file)
+  const grid=new Uint16Array(data.buffer,data.byteOffset,data.byteLength/2)
+  for(let i=grid.length-1;i>0;i--)grid[i]-=grid[i-1]
+  assets['height-delta.gz']='data:application/octet-stream;base64,'+gzipSync(data,{level:9}).toString('base64')
+  continue
+ }
  let mime={bin:'application/octet-stream',jpg:'image/jpeg',png:'image/png',json:'application/json',gz:'application/octet-stream'}[file.split('.').pop()]
  if(mime)assets[file]='data:'+mime+';base64,'+readFileSync('public/assets/'+file,'base64')
 }

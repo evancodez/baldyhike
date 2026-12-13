@@ -1,4 +1,4 @@
-import {waterAt,nearestLine,atlas,marble} from './region.js'
+import {biome,waterAt,nearestLine,atlas,marble} from './region.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {T,V,clock,sun,add,material,seed,clamp} from './world.js'
 import {tex,route,ground,height,pt} from './terrain.js'
@@ -153,12 +153,13 @@ const obj=new T.Object3D(),tint=new T.Color()
 const patches=new Map()
 function grow(i,j){
  const items=[]
+ const meadow=biome(i*10+5,j*10+5)===2
  function addItem(kind,x,y,z,w,h,l,a,v,tilt=0){
   obj.position.set(x,y,z);obj.scale.set(w,h,l);obj.rotation.set(tilt,a,0,'YXZ');obj.updateMatrix()
   items.push({kind,matrix:obj.matrix.clone(),v,w})
  }
   let r=seed((i*92837111)^(j*689287499))
-  for(let k=0;k<205;k++){
+  for(let k=0;k<(meadow?276:205);k++){
    let x=(i+r())*10,z=(j+r())*10
 
    if(waterAt(x,z))continue
@@ -170,12 +171,14 @@ function grow(i,j){
     let size=.03+.11*u**3
     if(dist>1.2&&k<3)size+=Math.pow(v,3)*1.33
     else if(dist<0)size*=.37
-    if(rock>.76&&v>.49&&k>=3)continue
+    if(rock>.76&&v>.49&&k>=6)continue
+    if(dist>1.8&&rock>.56&&k<6)size+=.17+.92*u**2
+    if(meadow)size*=.27
     if(x>16200&&x<17450&&z>9640&&z<10200&&dist>3&&k<5)size+=u**3*2.3
     addItem(2,x,h-.25*size,z,size,size*(.48+f*.54),size*(.76+s),a,b)
    }else if(dist>.12&&rock<.66&&f>.12+.21*cover){
     let green=.5+.25*Math.sin(x*.51+Math.sin(z))+.25*Math.sin(z*.79)
-    if(k===34&&dist>4&&s>.58&&cover>.15){
+    if(k===34&&dist>4&&s>.58&&cover>.15&&h<3100&&!meadow&&rock<.19){
      const half=1.7+u*1.45,dx=half*Math.sin(a),dz=half*Math.cos(a)
      const y0=height(x-dx,z-dz),y1=height(x+dx,z+dz)
      addItem(3,x,.5*(y0+y1)+.085,z,.14,Math.hypot(half*2,y1-y0),.14,a,.76,Math.atan2(2*half,y1-y0))
@@ -185,31 +188,35 @@ function grow(i,j){
     }else if(k<49&&green>.58&&dist>.71){
      let size=.32+u*.96
      addItem(1,x,h-.08,z,size,size*.72,size,a,b)
-    }else if(k>=193&&green>.61&&dist<6&&cover<.63){
+    }else if(k>=193&&green>.61&&(dist<6||meadow)&&cover<.63){
      let size=.32+v*.48
      addItem(4,x,h-.035,z,size,size,size,a,.9+s*.25)
     }else if(green>v*.75){
-     let size=.14+u*.54
-     addItem(0,x,h-.036,z,size,size*(.65+s),size,a,b*1.24)
+     let size=meadow?.39+u*.63:.14+u*.54
+     addItem(0,x,h-.036,z,size,size*(.65+s),size,a,b*(meadow?1.03:1.24))
     }
    }
   }
  return items
 }
+const patchOrder=Array.from({length:361},(_,i)=>[i%19-9,Math.floor(i/19)-9])
+patchOrder.sort(([x,z],[a,b])=>x*x+z*z-a*a-b*b)
 export const rockHits=[]
 export function scatter(p,air){
  rockHits.length=0
  for(let m of detailMeshes)m.count=0
  if(air)return
  const cx=Math.floor(p.x/10),cz=Math.floor(p.z/10),active=new Set()
- for(let i=cx-9;i<=cx+9;i++)for(let j=cz-9;j<=cz+9;j++){
+ // Allocate the nearest grass, flowers and boulders first in dense stands.
+ for(const [di,dj] of patchOrder){
+  const i=cx+di,j=cz+dj
   const d=Math.hypot((i+.5)*10-p.x,(j+.5)*10-p.z)
   if(d>90)continue
   const key=i*16384+j
   if(!patches.has(key))patches.set(key,grow(i,j))
   active.add(key)
   for(let {kind,matrix,v,w} of patches.get(key)){
-   if(d>82&&kind!==2)continue
+   if(d>70&&kind!==2)continue
    if(kind===2&&d>57&&w<.05)continue
    const m=detailMeshes[kind]
    if(m.count>=m.instanceMatrix.count)continue
@@ -283,6 +290,7 @@ function lodgepole(){
   for(let j=0;j<3;j++){
    const x=a+random()*2,z=b+(random()-.5)*18
    if(nearestLine(x,z,1)?.gap<2||nearestLine(x,z,2)?.gap<2)continue
+   if(x>16904&&nearestLine(x,z)?.gap<.8)continue
    const size=.38+random()**3*(a>16850?2.1:1.14)
    obj.rotation.set(random()*.56,random()*tau,random()*.58)
    obj.position.set(x,height(x,z)-.21*size,z)

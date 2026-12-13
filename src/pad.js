@@ -25,6 +25,16 @@ function menu(panel,press,direction){
  if(!panel.open&&press(9)){$('settings').click();return}
  if(!panel.open&&press(8)){$('map').click();return}
  let el=document.activeElement
+ if(panel.open&&$('sights')){
+  const choices=[...$('sights').children]
+  const columns=getComputedStyle($('sights')).gridTemplateColumns.split(' ').length
+  const i=choices.indexOf(el)
+  if(i<0||direction){
+   const step=Math.abs(direction)===8?Math.sign(direction):direction*columns
+   focus(choices[i<0?0:(i+step+choices.length)%choices.length])
+  }else if(press(0))el.click()
+  return
+ }
  if(panel.open&&$('atlas')){
   const tabs=[...panel.querySelectorAll('.tabs button')]
   if(press(4)||press(5)){
@@ -48,7 +58,7 @@ function menu(panel,press,direction){
   }
   return
  }
- const choices=(panel.open?[...panel.querySelectorAll('button:not(.close),input,select,summary'),panel.querySelector('.close')]:[...document.querySelectorAll('.actions button'),$('settings'),$('audio')]).filter(e=>!e.disabled&&e.getClientRects().length)
+ const choices=(panel.open?[...panel.querySelectorAll('button:not(.close),input,select,summary'),panel.querySelector('.close')]:[...document.querySelectorAll('.actions button'),$('guide'),$('settings'),$('audio')]).filter(e=>!e.disabled&&e.getClientRects().length)
  if(!choices.length)return
  let i=choices.indexOf(el)
  if(i<0){i=0;el=choices[0];focus(el)}
@@ -92,7 +102,7 @@ export function readPad(time,playing,mode,panel,action){
   oldDirection=dir
   menu(panel,press,step?dir:0)
  }else{
-  const command=press(9)?'Escape':press(8)?'KeyM':press(2)?'KeyG':press(3)?'KeyV':
+  const command=mode==='walk'&&press(1)?'KeyJ':mode==='walk'&&press(11)?'KeyP':mode==='walk'&&press(10)?'KeyZ':press(9)?'Escape':press(8)?'KeyM':press(2)?'KeyG':press(3)?'KeyV':
    press(1)&&mode!=='walk'?(mode==='drive'?'KeyG':'KeyV'):
    press(0)?(mode==='drive'?'KeyC':mode==='walk'?'KeyF':'KeyR'):
    press(12)?'KeyR':press(13)?'KeyH':press(14)?'KeyB':press(15)&&mode==='walk'?'KeyX':null
