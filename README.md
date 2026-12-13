@@ -54,6 +54,8 @@ The trees use generated fir and pine forms. Individual species, vegetation, rock
 
 ## Development
 
+For Vercel, use the repository root. The checked-in `vercel.json` runs `npm run build:web` and publishes `dist/`. Preview that build locally with `npx vite preview` after building.
+
 Run `npm ci`, then `npm run dev`. The processed landscape is already in `public/assets`. To rebuild the portable file, run `npm run build`. The scripts in `research` document how the geographic inputs were processed. The large USGS survey and Python environment are excluded from the portable game. With the local server active, `npm test` uses Playwright and installed Chrome to visit all six trail stops and camp. `node tools/walk.mjs` advances the movement loop in a test browser to verify completion. `python3 tools/verify.py` checks the processed route and elevations using NumPy, SciPy and Pillow.
 
 

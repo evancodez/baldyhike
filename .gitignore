@@ -9,3 +9,6 @@ research/__pycache__/
 .DS_Store
 research/*.raw
 research/terrarium/
+
+dist/
+.vercel/
