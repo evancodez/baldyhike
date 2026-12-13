@@ -1,17 +1,21 @@
+import {waterAt,nearestLine,atlas,marble} from './region.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {T,V,clock,sun,add,material,seed,clamp} from './world.js'
 import {tex,route,ground,height,pt} from './terrain.js'
 import {trunks,barkMat} from './forest.js'
 const rand=seed(130),tau=Math.PI*2
-const stone=()=>material(`
+const stone=(range=72)=>material(`
 uniform sampler2D stone,stoneN;
 void main(){
- float lim=mix(40.,72.,smoothstep(.05,.45,tex.x));
+ float lim=mix(40.,${range.toFixed(1)},smoothstep(.05,.45,tex.x));
  if(threshold()<smoothstep(lim*.6,lim,rangeToRoot))discard;
  if(pass>.5){gl_FragColor=vec4(1.);return;}
  vec3 n=normalize(nor);
- vec2 q=(pos.xz+vec2(.65,.47)*pos.y)*.42;
- vec3 b=texture2D(stone,q).rgb*vec3(1.21,1.17,1.13)*tint;
+vec2 q=pos.xz*.42;
+ vec3 weights=pow(abs(n),vec3(4.));
+ weights/=max(.001,weights.x+weights.y+weights.z);
+ vec3 b=texture2D(stone,q).rgb*weights.y+texture2D(stone,pos.xy*.42).rgb*weights.z+texture2D(stone,pos.zy*.42).rgb*weights.x;
+ b*=vec3(1.08,1.11,1.19)*tint;
  vec3 norm=texture2D(stoneN,q).xyz*2.-1.;
  vec3 c=light(b,normalize(n+norm.xzy*vec3(.6,0.,.6)),.85,visibility(pos+n*.035,.7));
  gl_FragColor=vec4(air(c,pos),1.);
@@ -89,14 +93,58 @@ function blooms(){
  for(const [key,array,n] of [['position',pos,3],['normal',normals,3],['color',colors,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(array,n))
  g.setIndex(indices);return g
 }
+// Folded leaflets along curved fronds catch the low sun above the riverbanks.
+function fern(){
+ const random=seed(2405),vertices=[],uv=[],colors=[],ids=[]
+ function vertex(p,t,b){
+  vertices.push(...p);uv.push(0,t)
+  colors.push(.32*b,.495*b,.178*b)
+  return vertices.length/3-1
+ }
+ for(let j=0;j<8;j++){
+  const angle=j*2.4,axis=new V(Math.cos(angle),0,Math.sin(angle)),side=new V(-axis.z,0,axis.x)
+  const length=.39+random()*.55,h=1.16-length*.67
+  const spine=t=>axis.clone().multiplyScalar(t*t*length).setY(h*t*(2.26-1.37*t))
+  for(let i=0;i<12;i++){
+   const t=i/12,root=spine(t),tip=spine(t+.085)
+   const k=vertex(root.clone().addScaledVector(side,-.006),t,.55)
+   vertex(root.clone().addScaledVector(side,.006),t,.69)
+   vertex(tip.clone().addScaledVector(side,-.006),t,.59)
+   vertex(tip.clone().addScaledVector(side,.006),t,.72)
+   ids.push(k,k+1,k+2,k+1,k+3,k+2)
+   if(i<2)continue
+   for(let s of [-1,1]){
+    const b=(.62+.42*t)*(.81+random()*.39)
+    const end=root.clone().addScaledVector(side,s*(.159-.089*t)).addScaledVector(axis,.055+.093*t)
+    end.y+=.064-.103*t
+    const middle=root.clone().lerp(end,.52)
+    middle.y+=.027
+    const u=vertex(root,t,b*.56)
+    vertex(middle.clone().addScaledVector(axis,-.025),t,b)
+    vertex(middle.clone().addScaledVector(axis,.027),t,b*.86)
+    vertex(end,t,b*1.18)
+    ids.push(u,u+1,u+2,u+1,u+3,u+2)
+   }
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(ids);g.computeVertexNormals()
+ return g
+}
 export function debris(){
  plantMat=material(`void main(){
  if(threshold()<smoothstep(37.,65.,rangeToRoot))discard;
  if(pass>.5){gl_FragColor=vec4(1.);return;}
- vec3 c=tint*(vec3(.55,.61,.65)+vec3(.83,.66,.32)*visibility(pos+vec3(0.,.042,0.),.55));
+ float back=pow(max(dot(normalize(pos-cameraPosition),sun),0.),5.);
+ float rim=.81+.28*tex.y+.6*back*tex.y;
+ float lit=visibility(pos+vec3(0.,.042,0.),.55);
+ vec3 c=tint*(vec3(.51,.56,.61)+vec3(.83,.72,.39)*lit*rim);
  gl_FragColor=vec4(air(c,pos),1.);}`,{},`pos.x+=tex.y*.033*sin(pos.x*.73+pos.z*.4+time*2.);`,{side:T.DoubleSide,vertexColors:true})
  const bark=barkMat(true)
- detailMeshes=[[clump(false),plantMat,33000],[clump(true),plantMat,3600],[boulder(),stone(),9500],[new T.CylinderGeometry(.82,1,1,10),bark,400],[blooms(),plantMat,1800]].map(([g,m,n])=>{
+ detailMeshes=[[clump(false),plantMat,33000],[clump(true),plantMat,3600],[boulder(),stone(),9500],[new T.CylinderGeometry(.82,1,1,10),bark,400],[blooms(),plantMat,1800],[fern(),plantMat,750]].map(([g,m,n])=>{
   let o=add(new T.InstancedMesh(g,m,n));o.frustumCulled=false;o.count=0;return o
  })
 }
@@ -112,15 +160,18 @@ function grow(i,j){
   let r=seed((i*92837111)^(j*689287499))
   for(let k=0;k<205;k++){
    let x=(i+r())*10,z=(j+r())*10
-   if(x<0||x>1498||z<0||z>3998)continue
+
+   if(waterAt(x,z))continue
    let [dist,cover,rock]=ground(x,z)
+   if(dist<0&&nearestLine(x,z)?.seg.kind>=2)continue
    let u=r(),v=r(),a=r()*tau,b=.6+r()*.46,s=r(),f=r(),h=height(x,z)
    if(x>1024&&x<1208&&z>110&&z<326&&h<2252.86)continue
    if(k<33){
     let size=.03+.11*u**3
     if(dist>1.2&&k<3)size+=Math.pow(v,3)*1.33
     else if(dist<0)size*=.37
-    if(rock>.76&&v>.49)continue
+    if(rock>.76&&v>.49&&k>=3)continue
+    if(x>16200&&x<17450&&z>9640&&z<10200&&dist>3&&k<5)size+=u**3*2.3
     addItem(2,x,h-.25*size,z,size,size*(.48+f*.54),size*(.76+s),a,b)
    }else if(dist>.12&&rock<.66&&f>.12+.21*cover){
     let green=.5+.25*Math.sin(x*.51+Math.sin(z))+.25*Math.sin(z*.79)
@@ -128,6 +179,9 @@ function grow(i,j){
      const half=1.7+u*1.45,dx=half*Math.sin(a),dz=half*Math.cos(a)
      const y0=height(x-dx,z-dz),y1=height(x+dx,z+dz)
      addItem(3,x,.5*(y0+y1)+.085,z,.14,Math.hypot(half*2,y1-y0),.14,a,.76,Math.atan2(2*half,y1-y0))
+    }else if(k<40&&dist>.56&&rock<.34&&h<2740&&green>.47&&s>.41){
+     const size=.53+.55*u
+     addItem(5,x,h-.045,z,size,size*(.92+f*.3),size,a,b*1.06)
     }else if(k<49&&green>.58&&dist>.71){
      let size=.32+u*.96
      addItem(1,x,h-.08,z,size,size*.72,size,a,b)
@@ -142,13 +196,16 @@ function grow(i,j){
   }
  return items
 }
-export function scatter(p){
+export const rockHits=[]
+export function scatter(p,air){
+ rockHits.length=0
  for(let m of detailMeshes)m.count=0
+ if(air)return
  const cx=Math.floor(p.x/10),cz=Math.floor(p.z/10),active=new Set()
  for(let i=cx-9;i<=cx+9;i++)for(let j=cz-9;j<=cz+9;j++){
   const d=Math.hypot((i+.5)*10-p.x,(j+.5)*10-p.z)
   if(d>90)continue
-  const key=i*512+j
+  const key=i*16384+j
   if(!patches.has(key))patches.set(key,grow(i,j))
   active.add(key)
   for(let {kind,matrix,v,w} of patches.get(key)){
@@ -156,6 +213,11 @@ export function scatter(p){
    if(kind===2&&d>57&&w<.05)continue
    const m=detailMeshes[kind]
    if(m.count>=m.instanceMatrix.count)continue
+   if(d<45&&(kind===2&&w>.18||kind===3)){
+    const e=matrix.elements
+    if(kind===2)rockHits.push([e[12],e[14],w*.84+.16,Math.max(.03,e[5]*.76-w*.25)])
+    else for(let t=-.46;t<.5;t+=.09)rockHits.push([e[12]+t*e[4],e[14]+t*e[6],.34])
+   }
    m.setMatrixAt(m.count,matrix);m.setColorAt(m.count++,tint.setRGB(v,v,v))
   }
  }
@@ -199,8 +261,56 @@ function board(x,z,a,label,width=2.2){
  })
  trunks.push([x,z,.42])
 }
+function lodgepole(){
+ // The lidar gives the elevation of the channel bottom. Carry the road at bank height.
+ const angle=-.246,y=2060.88
+ const place=(u,v)=>[14414.78+u*Math.cos(angle)+v*Math.sin(angle),10571.2+v*Math.cos(angle)-u*Math.sin(angle)]
+ block(14414.78,y-.216,10571.2,8.3,.42,27,'#656456',angle)
+ for(let side of [-1,1]){
+  const [a,b]=place(side*3.79,0)
+  for(let h of [.32,.95])block(a,y+h,b,.21,.19,27,wood,angle)
+  for(let i=-13;i<=13;i+=2){
+   const [x,z]=place(side*3.79,i)
+   block(x,y+.49,z,.23,1.18,.24,dark,angle)
+   trunks.push([x,z,.48])
+  }
+ }
+ // Angular granite blocks along the edges of the channel and in the rapids.
+ const random=seed(711),blocks=add(new T.InstancedMesh(boulder(),stone(410),marble.length*3))
+ blocks.count=0
+ for(const [a,b] of marble){
+  if(a<14200||a>17500||Math.abs(a-14415)<9)continue
+  for(let j=0;j<3;j++){
+   const x=a+random()*2,z=b+(random()-.5)*18
+   if(nearestLine(x,z,1)?.gap<2||nearestLine(x,z,2)?.gap<2)continue
+   const size=.38+random()**3*(a>16850?2.1:1.14)
+   obj.rotation.set(random()*.56,random()*tau,random()*.58)
+   obj.position.set(x,height(x,z)-.21*size,z)
+   obj.scale.set(size*(.72+random()*.65),size*(.62+random()*.41),size)
+   obj.updateMatrix()
+   blocks.setMatrixAt(blocks.count,obj.matrix)
+   const c=.66+random()*.41
+   blocks.setColorAt(blocks.count++,tint.setRGB(c,c,c))
+   if(size>1)trunks.push([x,z,size*.87])
+  }
+ }
+}
+function trailheads(){
+ const seen=[]
+ for(const [a,b,name,kind] of atlas.places){
+  if(kind!=='trailhead'||name.includes('Tokopah')||name.includes('Big Baldy'))continue
+  const t=nearestLine(a,b,1,1)
+  if(!t||t.dist>28||seen.some(([x,z])=>Math.hypot(x-a,z-b)<45))continue
+  const yaw=Math.atan2(t.seg.dx,t.seg.dz)+(t.seg.i<t.seg.line[2].length/2?Math.PI:0)
+  const x=t.x+Math.cos(yaw)*2.48,z=t.z-Math.sin(yaw)*2.48
+  if(nearestLine(x,z,2)?.gap<1||nearestLine(x,z,1)?.gap<.6)continue
+  board(x,z,yaw,name.toUpperCase(),2.75);seen.push([x,z])
+ }
+}
 export function camp(){
+ lodgepole();trailheads()
  const [x,z]=route.way[0]
+ board(14422.8,10545.7,-1.38,'TOKOPAH FALLS  →',2.8)
  board(x-1.3,z+6.3,2.74,'←  BIG BALDY')
  let [a,b]=route.way[route.turn]
  board(a+2.6,b,Math.PI,'BALDY RIDGE  →')

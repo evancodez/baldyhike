@@ -1,3 +1,4 @@
+import {render,configure} from './light.js'
 import * as T from 'three'
 export {T}
 export const V=T.Vector3, scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.12,98000)
@@ -17,11 +18,12 @@ const shadow=new T.WebGLRenderTarget(2048,2048)
 shadow.depthTexture=new T.DepthTexture(2048,2048,T.UnsignedIntType)
 const project=new T.Matrix4(), uniforms={eye:{value:camera.position},sun:{value:sun},time:clock,lightVP:{value:project},shadowMapTex:{value:shadow.depthTexture},pass:{value:0},pixel:{value:1/2048}}
 let last=new V(1e6,0,0)
-export function quality(high){
+export function quality(mode){
+ configure(mode);const high=mode==="Ultra"
  const s=high?4096:2048;shadow.setSize(s,s);uniforms.pixel.value=1/s;last.set(1e6,0,0)
 }
-export function draw(){
- if(camera.position.distanceTo(last)>4){
+export function draw(mode){
+ if(camera.position.distanceTo(last)>(mode==="drive"?.28:mode==="fly"?80:4)){
   last.copy(camera.position)
   const center=last.clone()
   const side=new V().crossVectors(sun,camera.up).normalize()
@@ -35,7 +37,7 @@ export function draw(){
   renderer.render(scene,shadowCam)
   renderer.setRenderTarget(null);uniforms.pass.value=0;uniforms.shadowMapTex.value=shadow.depthTexture
  }
- renderer.render(scene,camera)
+ render(renderer,scene,camera,sun)
 }
 export function add(obj,cast=true){scene.add(obj);if(cast)obj.layers.enable(1);return obj}
 const common=`
@@ -105,7 +107,11 @@ export function material(frag,params={},vertex='',opts={}){
    #endif
    pos=(modelMatrix*p).xyz;nor=normalize(mat3(modelMatrix)*nor);
    `+vertex+`
-   gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
+   // Keep small vehicle surfaces stable even tens of kilometres from the origin.
+   gl_Position=projectionMatrix*(viewMatrix*vec4(pos,1.));
+   #ifdef LOCAL_MESH
+   gl_Position=projectionMatrix*(modelViewMatrix*p);
+   #endif
   }`,
   fragmentShader:common+lib+frag,...opts
  })

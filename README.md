@@ -1,38 +1,49 @@
-# Big Baldy
+# High Sierra
 
-Open **Big Baldy.html** in a recent desktop Chrome with hardware acceleration. You can copy that single file to another computer. The game needs no account, server, downloads or network connection. A keyboard and mouse work best.
+Open **Big Baldy.html** in desktop Chrome with hardware acceleration. Copy that single file to another computer to play offline. Choose **Hike Big Baldy**, **Tokopah Falls**, **Drive**, **Fly** or **Park map**.
 
-The first view looks west from near the summit. **Begin hike** places you at the archery clearing. Turn toward the targets or head east into camp. Follow the dirt road south, take the signed turn to Baldy Ridge, then continue over granite to the survey marker. The map lets you jump to the ridge, summit, camp and trail stops. The summit remains open for exploration.
+**Park map** lets you search the two parks and surrounding Sierra. Choose Hike, Drive, Fly or 4×4. Drag to pan, scroll to zoom and click to select a starting point. Hike and Drive snap to mapped sections. Fly starts overhead. In 4×4, select a dirt track or click terrain to search for a clear starting patch. The map's Big Baldy button opens the original detailed camp map.
 
-**Baldy Extreme** continues south from Big Baldy across the granite ridge. Automatic travel pauses at the summit. Press F again to follow the blue section of the map to the south overlook, or walk it yourself. The full route covers roughly 2.7 miles. You can explore both sections in either direction on foot.
+Start with **High**. High and Ultra add depth-based contact shading, glow, sun shafts and colour grading. Ultra raises resolution, the shadow map size, occlusion sample count and the distance for detailed trees. Balanced reduces rendering work. Sound, walking motion, sensitivity and footstep volume are adjustable. Footsteps default to 10%.
 
-| Control | Action |
-| --- | --- |
-| WASD | Walk freely, including off trail |
-| Mouse or arrow keys | Look around. Click the scene to capture the mouse, or drag if capture is unavailable. |
-| Shift | Hold to sprint |
-| Space | Hold for fast travel at up to 32 m/s |
-| F | Toggle automatic forward travel on the trail. Press again at the summit to continue south. Look freely and steering resumes after three seconds. Movement keys return to free walking. |
-| R | Return to the nearest point on the trail |
-| M | Open or close the trail map |
-| H | Hide or show the display |
-| B | Toggle sound |
-| Escape | Pause, access settings or release the mouse |
+## Controls
 
-Start with High. Ultra raises resolution, shadow resolution and the distance for detailed trees. Balanced lowers graphics load. Walking motion, mouse sensitivity and footstep level are adjustable. Footsteps default to 10% and can be muted separately. Turn the sound on for wind, footsteps and birds synthesized by the browser.
+| Mode | Keyboard and mouse | Standard gamepad |
+| --- | --- | --- |
+| Walk | WASD, mouse or arrows to look, Shift to sprint, Space to boost, F to follow or stop | Left stick moves, right stick looks, RT sprints, RB boosts, A follows or stops |
+| Switch modes | G drives the nearest road, X on foot brings a 4×4 nearby, V starts flight. Repeat G or V to walk | X drives, D-pad right on foot brings a 4×4, Y flies, B walks |
+| Drive | W accelerates, S brakes then reverses, A/D steer, Space brakes, Shift boosts, hold X to crawl, C changes camera | Left stick steers, RT accelerates, LT brakes then reverses, LB brakes, RB boosts, hold either stick button to crawl, A changes camera |
+| Fly | A/D bank, ↑/↓ climb and dive, W/S change throttle, Space boosts, R recenters | Left stick banks and pitches, RT/LT adjust throttle, RB boosts, A recenters |
+| Recover | R returns to the trail or road | D-pad up |
+| Map and menus | M opens the map, Escape pauses, H hides the display, B toggles sound | View opens map, Menu pauses, D-pad down hides display, left toggles sound |
+| Choose a route | Click a result and select the start button | LB/RB change map tab, D-pad moves through results, A starts, Y opens camp stops, B closes |
 
-## Geography and limits
+Connect a standard-mapped controller and press a button in the active game window. PlayStation cross, circle, square and triangle correspond to A, B, X and Y. On a browser that requires a click to enable sound, click the scene once. To move a settings slider with a pad, use D-pad left and right.
+
+**Big Baldy** begins at the archery clearing. Turn toward camp or follow the dirt road south to the signed turn for Baldy Ridge. Automatic travel pauses at the summit. Press F or A again for Baldy Extreme along the south ridge.
+
+**Tokopah Falls** follows the Marble Fork from Lodgepole to the falls. Press F or A at the end to retrace the hike. This also works on other atlas trail sections. The [park trail guide](https://www.nps.gov/thingstodo/discover-tokopah-valley-and-falls.htm) describes 3.4 miles round trip. The atlas line used here measures about 1.88 miles one way on the map and 1.89 miles over the modelled terrain.
+
+## World data and limitations
+
+The 98 × 111 km regional elevation grid is sampled every 24 m. The game draws from the NPS public park atlases for [roads](https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/SEKI_ParkAtlas1_4_VisitingtheParks_MASTER/FeatureServer/7), [trails](https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/SEKI_ParkAtlas2_4_HikingandBackpacking_MASTER/FeatureServer/13) and [natural resources](https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/SEKI_ParkAtlas4_4_NaturalResources_MASTER/FeatureServer). The totals count line lengths, including adjacent forest lands, spurs and overlapping sections. Some names recur because each line is selectable independently. The atlas is historical and partial. It cannot establish access, conditions or permitted uses. Off-roading and low flight are fictional game mechanics. This model is unsuitable for navigation.
+
+Tokopah uses [USGS 3DEP 1 m bare-earth elevations](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_SierraNevada_B22/TIFF/USGS_1M_11_x34y406_CA_SierraNevada_B22.tif) over a 3.9 × 2.1 km area. The stream follows an estimated low channel near the NPS river line. Flow, cascades, bridge details, rocks and signs are artistic reconstructions. Outside the Big Baldy survey area, trees are generated from land cover, slope, elevation, mapped groves, meadows and named tree locations. The model does not reproduce each individual tree. Vehicles use simplified contact and suspension. The plane maintains clearance and switches to walking directly.
+
+Regional masks use resampled [ESA WorldCover 2021 v200](https://esa-worldcover.org/en/data-access) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+
+## Big Baldy geography
 
 The route starts near the west side of camp. The first meters across the range clearing are an estimate based on the [summer site plan](https://www.mslodge.com/_files/ugd/b1a1d0_bf0035abbc4b491284fb59db18949f75.pdf) and visual inspection of aerial imagery. The geometry then follows [Montecito Camp Road](https://www.openstreetmap.org/way/314517544), [Forest Road 14S57](https://www.openstreetmap.org/way/314517543) and [Big Baldy Ridge](https://www.openstreetmap.org/way/446536172) from the shared junction to the mapped end of the trail. This matches the camp approach described on [SummitPost](https://www.summitpost.org/big-baldy/151699). The road curves are interpolated between mapped points.
 
 The optional extension follows [OSM path 942271774](https://www.openstreetmap.org/way/942271774) south from Big Baldy to the end of the mapped path. The final 64 meters across the exposed slab are an estimated continuation to the crest identified in the lidar terrain. [SummitPost](https://www.summitpost.org/big-baldy/151699) describes the granite ridgeline beyond the summit. “Baldy Extreme” is the in-game name for this interpretation. The exact camp itinerary is unverified.
 
-* Route, lake and building outlines © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived route database in [route.json](public/assets/route.json) is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+* Route, lake and building outlines © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived route database in [route.json](public/assets/route.json) and the OSM-derived camp roads in [atlas.gz](public/assets/atlas.gz) is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 * Local ground and crown estimates use the [USGS 3DEP CA Sierra Nevada 14 B22 point cloud](https://s3-us-west-2.amazonaws.com/usgs-lidar-public/CA_SierraNevada_14_B22/ept.json). The game uses a one-meter grid in UTM zone 11N with its upper left at E 331500, N 4063000. Survey heights are rounded, filled and smoothed, particularly across the walking surface. Local peaks of height above terrain supply tree positions and heights. Canopies can merge or produce multiple peaks, buildings can be misclassified, and trees are thinned near paths and landmarks.
 * Distant topography uses [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) from Mapzen and contributors, at progressively coarser detail to around 74 km in each direction.
 * [Pine bark](https://polyhaven.com/a/pine_bark), [forest ground](https://polyhaven.com/a/forest_ground_04), [rocky trail](https://polyhaven.com/a/rocky_trail) and [dry boulder](https://polyhaven.com/a/rock_boulder_dry) are CC0 scans from Poly Haven. Rendering uses [Three.js](https://threejs.org/), MIT license included in the game.
 
-The trees use generated fir and pine forms. Individual species, vegetation, rocks, buildings, signs, target positions, light and sound are artistic approximations. The model represents a summer afternoon and is unsuitable for navigation. Exploration is bounded to the surveyed area. Some objects are scenery only.
+The trees use generated fir and pine forms. Individual species, vegetation, rocks, buildings, signs, target positions, light and sound are artistic approximations. The model represents a summer afternoon and is unsuitable for navigation. Some objects are scenery only.
 
 ## Development
 
@@ -42,3 +53,14 @@ Run `npm ci`, then `npm run dev`. The processed landscape is already in `public/
 ### Rebuilding the landscape
 
 The checked-in assets are ready to play. To regenerate them, install the Python packages in `research/requirements.txt`. From the project root, run `python3 research/cloud.py` and `python3 research/cloud.py --south` to create the two local survey grids. These jobs download substantial public lidar data. Run `python3 research/prepare.py` to rebuild the trail, elevation, tree and surface data, then `python3 tools/verify.py` and `npm run build`. The distant terrain and scanned textures have separate scripts in `research/horizon.py` and `research/materials.py`.
+
+
+For the regional inputs, run the Python scripts in this order from the project root. The scripts require the original local map inputs, curl and the packages in `research/requirements.txt`. The offline game already includes all processed inputs.
+
+1. `research/parks.py` builds the regional elevation grid.
+2. `research/atlas.py` and `research/network.py` download and prepare atlas layers.
+3. `research/cover.py` builds the WorldCover, water, terrain shadow and distant road masks.
+4. `research/tokopah.py` and `research/marble.py` process the canyon and estimate the river channel.
+5. `npm run build` regenerates the portable game.
+
+With the dev server running, `node tools/region.mjs` checks the Tokopah round trip, collisions, rock clearance, vehicle modes and map search. `node tools/controller.mjs` simulates a standard browser gamepad, including disconnection. Physical controller compatibility depends on the browser and operating system.

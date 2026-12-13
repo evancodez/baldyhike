@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Big Baldy · Sierra Nevada</title>
+<link rel="icon" href="data:,"><title>High Sierra · Sequoia &amp; Kings Canyon</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -18,19 +18,22 @@
 </nav>
 </header>
 <section id="home">
-<div class="eyebrow"><i></i>Montecito Sequoia &nbsp;·&nbsp; California</div>
-<h1>Big Baldy</h1>
+<div class="eyebrow"><i></i>Sequoia &amp; Kings Canyon &nbsp;·&nbsp; California</div>
+<h1>High Sierra</h1>
 <div id="stats">
-<span><svg><path d="M7 6a2.3 2.3 0 1 1-4.6 0A2.3 2.3 0 0 1 7 6zm0 0h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10m4.6 0a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0z"/></svg><b id="miles" style="font-weight:inherit">2.6 mi with Baldy Extreme</b></span>
-<span><svg><path d="m2 19 6-10 3 5 5-9 7 14H2Zm11.5-9.5L16 12l2.5-2"/></svg>8,209 ft summit</span>
+<span><svg><path d="M7 6a2.3 2.3 0 1 1-4.6 0A2.3 2.3 0 0 1 7 6zm0 0h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10m4.6 0a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0z"/></svg><b id="miles" style="font-weight:inherit">Hiking trails</b></span>
+<span><svg><path d="m2 19 6-10 3 5 5-9 7 14H2Zm11.5-9.5L16 12l2.5-2"/></svg><b id="roads" style="font-weight:inherit">Park roads</b></span>
 <span><svg><path d="M2 17h20M6 20h12M6 14a6 6 0 0 1 12 0M12 3v2M5 6l1 1m12 0 1-1M2 12h1m18 0h1"/></svg>Golden hour</span>
 </div>
 <div class="actions">
 <button class="primary" id="start" disabled><span>Preparing trail…</span><svg><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
-<button id="map" disabled><svg><path d="M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>Trail map</button>
+<button id="tok" disabled>Tokopah Falls</button>
+<button id="drive" disabled><svg><path d="M3 16v-5l3-6h12l3 6v5H3zm0-6h18M5 16v3m14-3v3M6 13h2m8 0h2"/></svg>Drive</button>
+<button id="fly" disabled><svg><path d="m12 2 1 1 1 6 8 5v2l-8-2-1 5 2 2v1l-3-1-3 1v-1l2-2-1-5-8 2v-2l8-5 1-6z"/></svg>Fly</button>
+<button id="map" disabled><svg><path d="M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>Park map</button>
 </div>
-</section>
-<div id="hud" hidden><div id="compass"></div><div id="info"></div><div id="hints"></div></div>
+<div id="padHelp">Controller connected · D-pad to select · A to start · Menu for controls</div></section>
+<div id="hud" hidden><canvas id="radar" width="300" height="300" hidden></canvas><div id="compass"></div><div id="info"></div><div id="hints"></div></div>
 </div>
 <aside id="notice"></aside>
 <dialog id="panel"></dialog>

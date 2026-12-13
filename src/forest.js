@@ -1,3 +1,4 @@
+import {canopy,waterAt,nearestLine,biome,atlas} from './region.js'
 import {T,V,renderer,seed,add,material,clamp,mix} from './world.js'
 import {trees,tex,height,outer,ground} from './terrain.js'
 const TAU=2*Math.PI,R=seed(7147)
@@ -185,24 +186,56 @@ export function forest(){
  }
  for(let i=0;i<trees.length;i+=3){
   const x=trees[i],z=trees[i+1],h=trees[i+2]*.1
-  plant(x,z,h,height(x,z),true)
+  if(!(nearestLine(x,z)?.gap<.92))plant(x,z,h,height(x,z),true)
  }
- for(let i=0;i<71000;i++){
-  let x=R()*3700-1150,z=R()*5900-950
-  if(x>5&&x<1495&&z>3&&z<3995)continue
-  let y=outer(x,z)
-  if(Math.abs(outer(x+12,z)-y)<7&&y>1300)plant(x,z,11+R()*28,y,false)
+ for(const [x,z,name] of atlas.giants){
+  if(nearestLine(x,z,2)?.gap<4)continue
+  stands.push({x,z,h:(/Sherman|Grant/.test(name)?83:54+R()*21)/28,y:height(x,z)-.3,w:3.2,a:R()*TAU,b:.85,type:3,giant:true})
+  trunks.push([x,z,3.6])
  }
+}
+const tiles=new Map()
+export const forestHits=[]
+function woodland(i,j){
+ const random=seed(Math.imul(i,73856093)^Math.imul(j,19349663)^5843653),list=[]
+ for(let n=0;n<320;n++){
+  const x=(i+random())*192,z=(j+random())*192
+  if(x>1&&x<1499&&z>1&&z<3999)continue
+  const y=height(x,z)
+  if(x>16550&&x<17600&&z>9500&&z<10400&&random()<clamp((x-16550)/360,0,1))continue
+  if(y>3310||waterAt(x,z))continue
+  const slope=Math.hypot(height(x+8,z)-y,height(x,z+8)-y)
+  const density=(.07+.88*canopy(x,z))*(.92+.17*Math.sin(x*.017+z*.027)+.12*Math.cos(z*.071-x*.046))
+  if(random()>density*clamp((y-600)/1000,.12,1)*clamp((3310-y)/600,0,1)*clamp((6-slope)/2,0,1))continue
+  const zone=biome(x,z)
+  if(zone===2||nearestLine(x,z)?.gap<2.3)continue
+  const giant=zone===1&&random()<.29
+  const h=giant?42+random()*32:(9+random()*27)*clamp((y-500)/915,.39,1)*clamp((3540-y)/800,.34,1)
+  const w=giant?2.65:Math.pow(h/28,.74)*(.77+random()*.55)
+  list.push({x,z,y:height(x,z)-.2,w,h:h/28,a:random()*TAU,b:.72+random()*.5,type:giant?5:Math.floor(random()*6),giant})
+ }
+ return list
 }
 export function refreshForest(p,r){
  blend.set(r*.67,r)
  for(let v of variants)v.far.count=v.bark.count=v.leaf.count=0
- for(let t of stands){
+ forestHits.length=0
+ const active=new Set(),lists=[stands]
+ for(let i=Math.floor(p.x/192)-10;i<=Math.floor(p.x/192)+10;i++)for(let j=Math.floor(p.z/192)-10;j<=Math.floor(p.z/192)+10;j++){
+  if(((i+.5)*192-p.x)**2+((j+.5)*192-p.z)**2>1920**2)continue
+  const key=i*4096+j
+  active.add(key)
+  if(!tiles.has(key))tiles.set(key,woodland(i,j))
+  lists.push(tiles.get(key))
+ }
+ for(const key of tiles.keys())if(!active.has(key))tiles.delete(key)
+ for(let list of lists)for(let t of list){
   const {x,z,w,h,a,b,y,type}=t,d=(x-p.x)**2+(z-p.z)**2
   if(d>1765**2)continue
   const v=variants[type]
+  if(!t.near&&d<55**2)forestHits.push([x,z,w*v.rad*(t.giant?1.97:1)+.26])
   if(d<(r+10)**2&&v.leaf.count<450){
-   instance(v.leaf,x,y,z,w,h,a,b);instance(v.bark,x,y,z,w,h,a,b)
+   instance(v.leaf,x,y,z,w,h,a,b);instance(v.bark,x,y,z,w*(t.giant?1.97:1),h,a,b)
   }
   if(d>(blend.x-10)**2)instance(v.far,x,y,z,w,h,0,b)
  }

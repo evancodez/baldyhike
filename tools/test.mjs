@@ -28,11 +28,13 @@ try{
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(1640);await page.keyboard.up('ArrowRight');await shot('reverse')
  await page.keyboard.press('m');await shot('map')
  for(let i=1;i<6;i++){
+  await page.click('#baldy')
   await page.locator('.stops button').nth(i).click()
   await shot('point'+i)
   if(i<5)await page.keyboard.press('m')
  }
  await page.keyboard.press('m')
+ await page.click('#baldy')
  await page.click('#camp')
  await shot('camp-view')
  await page.keyboard.down('ArrowLeft');await page.waitForTimeout(1960);await page.keyboard.up('ArrowLeft')

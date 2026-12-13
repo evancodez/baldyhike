@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 const result=await build({entryPoints:['src/main.js'],bundle:true,write:false,minify:true,format:'iife',legalComments:'inline',target:'es2022'})
 let assets={}
 for(let file of readdirSync('public/assets')){
- let mime={bin:'application/octet-stream',jpg:'image/jpeg',png:'image/png',json:'application/json'}[file.split('.').pop()]
+ let mime={bin:'application/octet-stream',jpg:'image/jpeg',png:'image/png',json:'application/json',gz:'application/octet-stream'}[file.split('.').pop()]
  if(mime)assets[file]='data:'+mime+';base64,'+readFileSync('public/assets/'+file,'base64')
 }
 let html=readFileSync('index.html','utf8')

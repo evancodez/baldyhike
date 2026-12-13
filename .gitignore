@@ -7,3 +7,5 @@ research/*.npz
 research/*.pdf
 research/__pycache__/
 .DS_Store
+research/*.raw
+research/terrarium/

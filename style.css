@@ -52,3 +52,37 @@ dialog canvas{display:block;width:100%;height:min(45vh,480px);border-radius:12px
 .stops button{font-size:14px;padding:11px 0}
 @media(max-width:750px){.brand span,#stats span:last-child,#compass{display:none}#stats{font-size:14px;gap:12px}#stats span+span{padding-left:12px}.actions button{font-size:14px;height:50px;padding:0 18px;gap:9px}.eyebrow{font-size:10px;letter-spacing:1.55px;gap:9px}#hints{display:none}#home{bottom:14%}h1{font-size:clamp(62px,16vw,105px)}}
 details{font-size:13px;color:#e4d7c1;margin:12px 0}summary{cursor:pointer}a{color:#f8d89b}
+.actions{flex-wrap:wrap;max-width:89vw}
+#radar{position:absolute;right:var(--edge);top:5%;width:clamp(112px,13vw,196px);aspect-ratio:1;border-radius:50%;border:2px solid #fff8;box-shadow:0 4px 22px #0004}
+dialog:has(#atlas){width:min(1080px,95vw);padding:28px 32px}
+#atlas{display:grid;grid-template-columns:1fr 305px;gap:24px}
+.sheet{position:relative;min-width:0}
+#relief,.catalog{height:min(62vh,640px)}
+#relief{touch-action:none;cursor:crosshair}
+.zoom,.legend{display:flex;gap:6px;position:absolute;left:15px}
+.zoom{top:15px}
+.zoom button,.tabs button,#baldy,#query{padding:9px 13px;background:#162924cf;font-size:14px}
+.legend{bottom:12px;background:#172522dd;padding:9px 15px;border-radius:25px;gap:16px;font-size:12px}
+.legend span:before{display:inline-block;content:'';width:13px;height:3px;background:#f4e9bf;vertical-align:middle;margin-right:5px}
+.legend span+span:before{background:#ffd27d}.legend span:last-child:before{background:#87d7eb}
+.catalog{display:flex;flex-direction:column;gap:11px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1}
+.tabs [aria-pressed=true]{color:#19251f;background:#f4deb0}
+#query{border-radius:9px;color:inherit;border:1px solid #fff4}
+#baldy{color:#ffdfa0;border:1px solid #ffdfa055}
+#results{flex:1;overflow:auto;min-height:80px}
+#results button{background:none;backdrop-filter:none;border-radius:0;border:none;border-bottom:1px solid #fff2;justify-content:space-between;width:100%;font-size:14px;padding:12px 8px;text-align:left}
+#results button:hover{background:#fff1}
+#results span{color:#e3d4bb;font-size:12px;text-transform:capitalize;flex:none}
+#choice,.tip{font-size:13px;color:#e6dbc5}
+#go{margin:0;min-height:43px;height:49px}
+.tip{margin-top:15px}
+@media(max-width:760px){#atlas{display:flex;flex-direction:column}#relief{height:36vh}.catalog{height:400px}#panel{padding:22px}#panel h2{font-size:27px}.close{top:15px;right:14px}.actions{gap:9px}#place{max-width:60vw}}
+@media(max-width:1020px){.actions button{padding:0 16px;gap:8px;height:48px;font-size:14px}.actions{gap:8px}}
+.tabs button{padding:9px 6px}
+.controller :focus{outline:3px solid #ffcf77;outline-offset:3px}
+.controller #results button:focus{outline-offset:-3px;background:#f1dc9c25}
+.controller #padHelp{display:block}
+#padHelp{display:none;color:#ffdf9f;font-size:14px;margin-top:20px}
+.controller .tip{font-size:0}
+.controller .tip:after{content:'LB / RB   Change mode      ·      D-pad   Choose route      ·      A   Start      ·      Y   Big Baldy stops      ·      B   Back';white-space:pre-wrap;font-size:13px}

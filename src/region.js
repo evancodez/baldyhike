@@ -1,0 +1,161 @@
+import {T,bytes,src,clamp,mix} from './world.js'
+export let atlas
+export const inside=(x,z)=>x>-24320&&x<73472&&z>-61184&&z<48896
+const cells=new Map(),bios=new Map()
+let base,dem,cover
+export let landscape,marble,tokopah
+function cell(x,z){
+ return (clamp(Math.round((x+24576)/24),0,4096)+4097*clamp(Math.round((z+61440)/24),0,4608))*4
+}
+export const canopy=(x,z)=>cover[cell(x,z)]/255
+export const waterAt=(x,z)=>cover[cell(x,z)+2]===255
+const key=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32)
+async function unpack(name){
+ const data=await bytes(name)
+ const a=new Uint8Array(data)
+ if(a[0]!==31||a[1]!==139)return data
+ return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+export function regionalHeight(x,z){
+ const u=clamp((x+24576)/24,0,4095.999),v=clamp((z+61440)/24,0,4607.999)
+ const i=Math.floor(u)+Math.floor(v)*4097
+ return .5*mix(mix(dem[i],dem[i+1],u%1),mix(dem[i+4097],dem[i+4098],u%1),v%1)
+}
+export async function readAtlas(){
+ const [h,a,data,falls,stream]=await Promise.all([unpack('sierra.gz'),unpack('atlas.gz'),unpack('cover.gz'),unpack('tokopah.gz'),fetch(src('marble.json')).then(r=>r.json())])
+ tokopah=new Int16Array(falls)
+ for(let j=0;j<tokopah.length;j+=3900)for(let i=j+1;i<j+3900;i++)tokopah[i]+=tokopah[i-1]
+ marble=stream
+ cover=new Uint8Array(data)
+ landscape=new T.DataTexture(cover,4097,4609)
+ landscape.minFilter=T.LinearMipmapLinearFilter;landscape.magFilter=T.LinearFilter
+ landscape.generateMipmaps=true;landscape.needsUpdate=true
+ dem=new Int16Array(h)
+ for(let j=0;j<dem.length;j+=4097)for(let i=j+1;i<j+4097;i++)dem[i]+=dem[i-1]
+ atlas=JSON.parse(new TextDecoder().decode(a))
+ const river=atlas.lines.find(l=>l[3]==='4-3-9')
+ river[2]=[...river[2].filter(q=>q[0]<marble[0][0]),...marble,...river[2].filter(q=>q[0]>marble.at(-1)[0])]
+ for(const line of atlas.lines)if(line[3]==='2-13-216')line[1]='Tokopah Falls'
+}
+function index(map,obj,x0,z0,x1,z1){
+ for(let i=Math.floor(x0/32);i<=Math.floor(x1/32);i++)for(let j=Math.floor(z0/32);j<=Math.floor(z1/32);j++){
+  const id=i*8192+j
+  if(!map.has(id))map.set(id,[])
+  map.get(id).push(obj)
+ }
+}
+export function prepare(getHeight){
+ base=getHeight
+ for(const [kind,list] of [[1,atlas.groves],[2,atlas.meadows]]){
+  for(const poly of list){
+   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+   for(const [x,z] of poly){x0=Math.min(x,x0);z0=Math.min(z,z0);x1=Math.max(x,x1);z1=Math.max(z,z1)}
+   index(bios,{kind,poly},x0,z0,x1,z1)
+  }
+ }
+ for(const line of atlas.lines){
+  const [kind,name,path,id]=line
+  const width=kind===3?(/Generals Highway|Hwy 1/.test(name)?4.05:3.1):kind===2?2.25:kind===4?8:.95
+  const points=[path[0]]
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[a,b]=path[i],n=Math.ceil(Math.hypot(a-x,b-z)/(kind===1?4:10))
+   for(let j=1;j<=n;j++)points.push([mix(x,a,j/n),mix(z,b,j/n)])
+  }
+  line[2]=points
+  const pathH=points.map(([x,z])=>id==='1-7-545'&&z>10549&&z<10589?2060.87:base(x,z))
+  if(kind===2||kind===3){
+   for(let pass=0;pass<3;pass++){
+    const h=pathH.slice()
+    for(let j=1;j<points.length-1;j++)pathH[j]=(2*h[j]+h[j-1]+h[j+1])*.25
+   }
+  }
+  for(let i=1;i<points.length;i++){
+   const [x,z]=points[i-1],[x2,z2]=points[i],dx=x2-x,dz=z2-z,L=dx*dx+dz*dz
+   if(!L)continue
+   const pad=width+10
+   const seg={x,z,dx,dz,L,y:pathH[i-1],dy:pathH[i]-pathH[i-1],width:id==='4-3-9'&&x>14100&&x<17750?3.3:width,kind,name,id,i,line}
+   index(cells,seg,Math.min(x,x2)-pad,Math.min(z,z2)-pad,Math.max(x,x2)+pad,Math.max(z,z2)+pad)
+  }
+ }
+}
+export function biome(x,z){
+ const l=bios.get(key(x,z));if(!l)return 0
+ for(const {kind,poly} of l){
+  let yes=false
+  for(let i=1;i<poly.length;i++){
+   let [a,b]=poly[i-1],[u,v]=poly[i]
+   if((b>z)!==(v>z)&&x<a+(u-a)*(z-b)/(v-b))yes=!yes
+  }
+  if(yes)return kind
+ }
+ return 0
+}
+export function nearestLine(x,z,mode=0,r=0){
+ let best=Infinity,s,t
+ for(let u=-r;u<=r;u++)for(let v=-r;v<=r;v++){
+  const l=cells.get(key(x,z)+8192*u+v);if(!l)continue
+  for(let b of l){
+   if(mode===1&&b.kind!==1||mode===2&&(b.kind<2||b.kind>3))continue
+   const f=clamp(((x-b.x)*b.dx+(z-b.z)*b.dz)/b.L,0,1)
+   const d=(x-b.x-b.dx*f)**2+(z-b.z-b.dz*f)**2
+   const score=Math.sqrt(d)-b.width
+   if(score<best){best=score;s=b;t=f}
+  }
+ }
+ return s?{seg:s,x:s.x+s.dx*t,z:s.z+s.dz*t,gap:best,dist:best+s.width,y:s.y+s.dy*t,t}:null
+}
+export function contour(x,z,h){
+ if(!cells.has(key(x,z)))return h
+ const road=nearestLine(x,z,2)
+ const q=road?.gap<1?road:nearestLine(x,z)
+ if(!q||q.gap>=8)return h
+ const k=q.seg.kind
+ if(k===1)return mix(h,q.y,clamp(1-q.gap/1.6,0,1)*.64)
+ if(k===4)return mix(h,q.y-.6,clamp(1-q.gap/3,0,1))
+ const a=clamp(1-q.gap/7,0,1)
+ return mix(h,q.y,a*a*(3-2*a))
+}
+export function nearby(x,z,range){
+ const found=new Set()
+ for(let i=-range;i<=range;i+=32)for(let j=-range;j<=range;j+=32){
+  const l=cells.get(key(x+i,z+j));if(l)for(let b of l)found.add(b)
+ }
+ return [...found]
+}
+const canvas=document.createElement('canvas')
+canvas.width=canvas.height=2048
+const ctx=canvas.getContext('2d')
+export const ink=new T.CanvasTexture(canvas),origin=new T.Vector2(1e6,1e6)
+ink.flipY=false;ink.anisotropy=4
+export function paintRoutes(x,z){
+ if(Math.abs(origin.x-x)<96&&Math.abs(origin.y-z)<96)return
+ x=Math.round(x);z=Math.round(z)
+ origin.set(x,z)
+ ctx.setTransform(4,0,0,4,1024-4*x,1024-4*z)
+ ctx.fillStyle='black';ctx.fillRect(x-256,z-256,512,512)
+ ctx.lineCap='round';ctx.lineJoin='round'
+ const lines=nearby(x,z,288)
+ for(let kind of [4,1,2,3]){
+  if(kind===4){
+   const fork=new Path2D()
+   for(const l of lines)if(l.kind===4&&l.width===3.3){fork.moveTo(l.x,l.z);fork.lineTo(l.x+l.dx,l.z+l.dz)}
+   ctx.lineWidth=6.6;ctx.strokeStyle="#00f";ctx.stroke(fork)
+  }
+  const roads=[[new Path2D(),false],[new Path2D(),true]]
+  for(const s of lines)if(s.kind===kind&&s.width!==3.3){
+   const path=roads[s.width>4?1:0][0]
+   path.moveTo(s.x,s.z);path.lineTo(s.x+s.dx,s.z+s.dz)
+  }
+  for(const [path,main] of roads){
+   ctx.strokeStyle=['','#f00','#f00','#0f0','#00f'][kind]
+   ctx.lineWidth=[0,1.87,4.5,main?8.1:6.2,16][kind];ctx.stroke(path)
+  }
+  if(kind===3)for(const [path,main] of roads)if(main){
+   ctx.lineWidth=7.48;ctx.strokeStyle='#0ff';ctx.stroke(path)
+   ctx.lineWidth=7.05;ctx.strokeStyle='#0f0';ctx.stroke(path)
+   ctx.lineWidth=.58;ctx.strokeStyle='#ff0';ctx.stroke(path)
+   ctx.lineWidth=.16;ctx.strokeStyle='#0f0';ctx.stroke(path)
+  }
+ }
+ ink.needsUpdate=true
+}

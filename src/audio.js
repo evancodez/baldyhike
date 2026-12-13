@@ -59,3 +59,22 @@ export function ambience(t,speed,rock){
   }
  }
 }
+
+let engine,level,road,river
+export function motor(mode,speed,p){
+ if(!context)return
+ if(!engine){
+  engine=context.createOscillator();engine.type='triangle'
+  level=context.createGain();level.gain.value=0
+  engine.connect(level).connect(master);engine.start()
+  road=noise('lowpass',420,0);river=noise('bandpass',900,0);river.filter.Q.value=.38
+ }
+ if(p&&mode==='walk'&&p.x>14000&&p.x<17700&&p.z>9500&&p.z<10750){
+  const d=Math.hypot(p.x-16969,p.z-9944)
+  river.g.gain.setTargetAtTime(.018+.18/(1+(d/94)**2),context.currentTime,.3)
+ }else if(river.g.gain.value>.00001)river.g.gain.setTargetAtTime(0,context.currentTime,.2)
+ const v=Math.abs(speed),t=context.currentTime,air=mode==='fly',active=air||mode==='drive'
+ engine.frequency.setTargetAtTime(air?54+v*.26:36+v*1.35+Math.min(10,v)*3,t,.16)
+ level.gain.setTargetAtTime(active?(air?.029:.021):0,t,.12)
+ road.g.gain.setTargetAtTime(active?Math.min(.204,v*.004):0,t,.14)
+}
