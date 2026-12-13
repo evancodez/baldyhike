@@ -8,7 +8,7 @@ const screen=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const uniforms={
  image:{value:frame.texture},depth:{value:frame.depthTexture},bounce:{value:indirect.texture},
  pixel:{value:new T.Vector2()},solar:{value:new T.Vector3()},scale:{value:new T.Vector2()},
- high:{value:0}
+ clip:{value:new T.Vector2()},high:{value:0}
 }
 const vertexShader=`
 varying vec2 st;
@@ -17,10 +17,10 @@ const header=`
 varying vec2 st;
 uniform sampler2D image,depth;
 uniform vec3 solar;
-uniform vec2 pixel,scale;
+uniform vec2 pixel,scale,clip;
 uniform float high;
 float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
-float distanceAt(vec2 uv){return .12/(1.-texture2D(depth,uv).r*(1.-.12/98000.));}
+float distanceAt(vec2 uv){return clip.x/(1.-texture2D(depth,uv).r*(1.-clip.x/clip.y));}
 float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
 vec3 positionAt(vec2 uv){return vec3((2.*uv-1.)*scale,-1.)*distanceAt(uv);}
 `
@@ -103,6 +103,7 @@ export function render(renderer,scene,camera,sun){
  const {width:w,height:h}=renderer.domElement
  frame.setSize(w,h)
  indirect.setSize(Math.ceil(w/2),Math.ceil(h/2))
+ uniforms.clip.value.set(camera.near,camera.far)
  uniforms.pixel.value.set(1/w,1/h)
  uniforms.scale.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5])
  renderer.setRenderTarget(frame)

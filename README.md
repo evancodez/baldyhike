@@ -2,7 +2,7 @@
 
 Open **Big Baldy.html** in desktop Chrome with hardware acceleration. Copy that single file to another computer to play offline. Choose **Hike Big Baldy**, **Tokopah Falls**, **Drive**, **Fly** or **Park map**.
 
-**Field guide** opens with J or the book button. Pick one of twelve viewpoints to travel there. Try Crescent Meadow for grazing deer, Rae Lakes for reflected ridges or Mount Whitney for a high summit. Press Z to zoom, T to cycle through Afternoon, Golden hour and Sunset, and P to export a JPEG without the interface. When you are within 115 m horizontally of a listed view, the latest photo also replaces its thumbnail in the guide. This collection lives in local browser storage for the current site or file. It may reset when you switch browsers, move the offline game, use private browsing or clear site data. Your JPEG downloads are separate.
+**Field guide** opens with J or the book button. Pick one of sixteen viewpoints to travel there. Try Crescent Meadow for grazing deer, Rae Lakes for reflected ridges or Mount Whitney for a high summit. Press Z to zoom, T to cycle through Afternoon, Golden hour and Sunset, and P to export a JPEG without the interface. When you are within 115 m horizontally of a listed view, the latest photo also replaces its thumbnail in the guide. This collection lives in local browser storage for the current site or file. It may reset when you switch browsers, move the offline game, use private browsing or clear site data. Your JPEG downloads are separate.
 
 **Park map** lets you search the two parks and surrounding Sierra. Choose Hike, Drive, Fly or 4×4. Drag to pan, scroll to zoom and click to select a starting point. Hike and Drive snap to mapped sections. Fly starts overhead. In 4×4, select a dirt track or click terrain to search for a clear starting patch. The map's Big Baldy button opens the original detailed camp map.
 
@@ -15,7 +15,7 @@ Start with **High**. High and Ultra add depth-based contact shading, glow, sun s
 | Walk | WASD, mouse or arrows to look, Shift to sprint, Space to boost, F to follow or stop | Left stick moves, right stick looks, RT sprints, RB boosts, A follows or stops |
 | Switch modes | G drives the nearest road, X on foot brings a 4×4 nearby, V starts flight. Repeat G or V to walk | X drives, D-pad right on foot brings a 4×4, Y flies, B walks |
 | Drive | W accelerates, S brakes then reverses, A/D steer, Space brakes, Shift boosts, hold X to crawl, C changes camera | Left stick steers, RT accelerates, LT brakes then reverses, LB brakes, RB boosts, hold either stick button to crawl, A changes camera |
-| Fly | A/D bank, ↑/↓ climb and dive, W/S change throttle, Space boosts, R recenters | Left stick banks and pitches, RT/LT adjust throttle, RB boosts, A recenters |
+| Fly | A/D bank, ↑/↓ climb and dive, W/S change throttle, Space boosts, C switches between chase and unobstructed views, R recenters | Left stick banks and pitches, RT/LT adjust throttle, RB boosts, A changes camera, D-pad up recenters |
 | Explore | J opens the field guide, Z zooms, P captures, T changes light | On foot, B opens the guide, left stick click zooms, right stick click captures. Change Light in the pause menu. |
 | Recover | R returns to the trail or road | D-pad up |
 | Map and menus | M opens the map, Escape pauses, H hides the display, B toggles sound | View opens map, Menu pauses, D-pad down hides display, left toggles sound |
@@ -35,9 +35,17 @@ Tokopah uses [USGS 3DEP 1 m bare-earth elevations](https://prd-tnm.s3.amazonaws.
 
 The colour of the regional landscape uses [USDA NAIP 2022 aerial imagery](https://gis.wildlife.ca.gov/images/rest/services/Base_Remote_Sensing/NAIP_2022/ImageServer) from [California Department of Fish and Wildlife](https://wildlife.ca.gov/Data/GIS/Map-Services). The 6,144 × 6,912 mosaic is reprojected to UTM zone 11N at 16 m per pixel. Its acquisition dates, vegetation and shadows can differ from those of the elevation and land-cover surveys. Close-up stone outcrops, grass, trees and wildlife are simulated. Deer appear in a selection of clearings. Birds glide over the landscape. Animal positions do not represent sightings.
 
-The game estimates the surface elevations of 964 connected areas of relatively level water from the median elevation of each interior. The water shader looks for the first ridgeline along the reflection direction. Shorelines are approximate, particularly at small ponds. The light presets are artistic. Regional terrain shadows use a late-afternoon approximation. Nearby cast shadows follow the chosen light.
+The game estimates the surface elevations of 964 connected areas of relatively level water from the median elevation of each interior. The water shader looks for the first ridgeline along the reflection direction. Shorelines are approximate, particularly at small ponds. The light presets are artistic. Regional terrain shadows use three precomputed sun angles with estimated sky exposure. Nearby cast shadows follow the chosen light.
 
 Regional masks use resampled [ESA WorldCover 2021 v200](https://esa-worldcover.org/en/data-access) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+
+### Flight and visitor areas
+
+A 295 km square backdrop sampled at 256 m from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) surrounds the playable area. The flight boundary is unchanged. The outer tree layer extends to 3.9 km on Balanced, 6.1 km on High and 7.8 km on Ultra. Close trees, terrain silhouettes and shaded canopy texture overlap at different distances. The distant trees and projected shadows are approximations.
+
+The game uses 363 building and canopy outlines plus 53 parking polygons in ten extracts from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived [site database](public/assets/sites.gz) is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The models are exterior only. Heights, roofs, entrance walks, porches, signs and materials are interpretations. Press J to visit Giant Forest Museum, Lodgepole Visitor Center, Wuksachi Lodge or Grant Grove Visitor Center. Zoom the park map to see footprints.
+
+Run `python3 research/sites.py` and `python3 research/skyline.py` with the research dependencies to rebuild the extracts and wider horizon. Run `python3 research/light.py` after rebuilding the regional elevation grid. With the dev server running, `node tools/skyline.mjs` checks four locations, vehicle collision and the aerial view.
 
 ## Big Baldy geography
 
@@ -71,7 +79,7 @@ For the regional inputs, run the Python scripts in this order from the project r
 3. `research/cover.py` builds the WorldCover, water, terrain shadow and distant road masks.
 4. `research/tokopah.py` and `research/marble.py` process the canyon and estimate the river channel.
 5. `research/basins.py` identifies level water areas and `research/aerial.py` assembles the aerial mosaic.
-6. With `npm run dev` running, `node tools/views.mjs` renders twelve in-engine guide thumbnails.
+6. With `npm run dev` running, `node tools/views.mjs` renders sixteen in-engine guide thumbnails.
 7. `npm run build` regenerates the portable game, storing the camp height grid with lossless delta encoding and gzip. `node tools/guide.mjs` tests the standalone field guide, zoom, light changes, JPEG export and local photo persistence in Chrome.
 
 With the dev server running, `node tools/region.mjs` checks the Tokopah round trip, collisions, rock clearance, vehicle modes and map search. `node tools/controller.mjs` simulates a standard browser gamepad, including disconnection. Physical controller compatibility depends on the browser and operating system.

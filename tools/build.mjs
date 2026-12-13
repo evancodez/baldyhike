@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 const result=await build({entryPoints:['src/main.js'],bundle:true,write:false,minify:true,format:'iife',legalComments:'inline',target:'es2022'})
 let assets={}
 for(let file of readdirSync('public/assets')){
+ if(file==='land64.bin'||file==='land256.bin')continue
  // Store adjacent elevation differences losslessly in the standalone game.
  if(file==='height.bin'){
   const data=readFileSync('public/assets/'+file)

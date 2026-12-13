@@ -1,8 +1,9 @@
+import {prepareSites,foundation,paintParking} from './sites.js'
 import {T,bytes,src,clamp,mix} from './world.js'
 export let atlas
 export const inside=(x,z)=>x>-24320&&x<73472&&z>-61184&&z<48896
 const cells=new Map(),bios=new Map()
-let base,dem,cover
+let base,dem,cover,sites
 export let landscape,marble,tokopah,reliefHeight
 function cell(x,z){
  return (clamp(Math.round((x+24576)/24),0,4096)+4097*clamp(Math.round((z+61440)/24),0,4608))*4
@@ -22,7 +23,8 @@ export function regionalHeight(x,z){
  return .5*mix(mix(dem[i],dem[i+1],u%1),mix(dem[i+4097],dem[i+4098],u%1),v%1)
 }
 export async function readAtlas(){
- const [h,a,data,falls,stream,basins]=await Promise.all([unpack('sierra.gz'),unpack('atlas.gz'),unpack('cover.gz'),unpack('tokopah.gz'),fetch(src('marble.json')).then(r=>r.json()),unpack('basins.gz')])
+ const [h,a,data,falls,stream,basins,footprints]=await Promise.all([unpack('sierra.gz'),unpack('atlas.gz'),unpack('cover.gz'),unpack('tokopah.gz'),fetch(src('marble.json')).then(r=>r.json()),unpack('basins.gz'),unpack('sites.gz')])
+ sites=JSON.parse(new TextDecoder().decode(footprints))
  tokopah=new Int16Array(falls)
  for(let j=0;j<tokopah.length;j+=3900)for(let i=j+1;i<j+3900;i++)tokopah[i]+=tokopah[i-1]
  marble=stream
@@ -55,6 +57,7 @@ function index(map,obj,x0,z0,x1,z1){
 }
 export function prepare(getHeight){
  base=getHeight
+ prepareSites(sites,base)
  for(const [kind,list] of [[2,atlas.meadows],[1,atlas.groves]]){
   for(const poly of list){
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
@@ -114,6 +117,7 @@ export function nearestLine(x,z,mode=0,r=0){
  return s?{seg:s,x:s.x+s.dx*t,z:s.z+s.dz*t,gap:best,dist:best+s.width,y:s.y+s.dy*t,t}:null
 }
 export function contour(x,z,h){
+ h=foundation(x,z,h)
  if(!cells.has(key(x,z)))return h
  const road=nearestLine(x,z,2)
  const q=road?.gap<1?road:nearestLine(x,z)
@@ -143,6 +147,7 @@ export function paintRoutes(x,z){
  ctx.setTransform(4,0,0,4,1024-4*x,1024-4*z)
  ctx.fillStyle='black';ctx.fillRect(x-256,z-256,512,512)
  ctx.lineCap='round';ctx.lineJoin='round'
+ paintParking(ctx,x,z)
  const lines=nearby(x,z,288)
  for(let kind of [4,1,2,3]){
   if(kind===4){
@@ -167,4 +172,57 @@ export function paintRoutes(x,z){
   }
  }
  ink.needsUpdate=true
+}
+
+// A second, lower resolution route layer keeps roadbeds, rivers and parking
+// connected from the air. Red stores projected woodland and building shade.
+const district=document.createElement('canvas')
+district.width=district.height=2048
+export const overview=new T.CanvasTexture(district),center=new T.Vector2(1e6,1e6)
+overview.flipY=false
+let lastSun=0
+export function paintDistrict(p,lists,sun,buildings){
+ if(Math.abs(center.x-p.x)<280&&Math.abs(center.y-p.z)<280&&lastSun===sun.y)return
+ lastSun=sun.y
+ const x=Math.round(p.x/48)*48,z=Math.round(p.z/48)*48
+ center.set(x,z)
+ const g=district.getContext('2d')
+ g.setTransform(2/3,0,0,2/3,1024-x*2/3,1024-z*2/3)
+ g.globalCompositeOperation='source-over'
+ g.fillStyle='black';g.fillRect(x-1536,z-1536,3072,3072)
+ const sx=-sun.x/Math.max(.24,sun.y),sz=-sun.z/Math.max(.24,sun.y)
+ g.fillStyle='#f00'
+ // Taper each projected canopy and stop the shade before the outer stand fades.
+ for(const list of lists){
+  g.beginPath()
+  for(const t of list){
+   const a=t.x,b=t.z
+   if((a-x)**2+(b-z)**2>1540**2)continue
+   const h=t.h*28,w=t.w*4.6
+   const u=a+sx*h*.35,v=b+sz*h*.35
+   g.moveTo(a,b);g.lineTo(u+w*sun.z,v-w*sun.x);g.lineTo(a+sx*h,b+sz*h);g.lineTo(u-w*sun.z,v+w*sun.x);g.closePath()
+  }
+  g.fill()
+ }
+ for(const s of buildings){
+  if(Math.abs(s.x-x)>1600||Math.abs(s.z-z)>1600)continue
+  const h=s.floors*3.42+1
+  g.beginPath()
+  for(const [a,b] of s.path)g.lineTo(a+h*sx,b+h*sz)
+  g.fill()
+ }
+ g.globalCompositeOperation='lighten'
+ paintParking(g,x,z,1800)
+ const lines=nearby(x,z,1568)
+ g.lineCap='round'
+ for(const k of [4,2,3]){
+  g.strokeStyle=k===4?'#00a':k===3?'#0f0':'#070'
+  g.beginPath()
+  for(const s of lines)if(s.kind===k){
+   g.moveTo(s.x,s.z);g.lineTo(s.x+s.dx,s.z+s.dz)
+  }
+  g.lineWidth=k===4?13:k===3?7:4
+  g.stroke()
+ }
+ overview.needsUpdate=true
 }

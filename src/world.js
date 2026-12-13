@@ -30,6 +30,9 @@ export function quality(mode){
  const s=high?4096:2048;shadow.setSize(s,s);uniforms.pixel.value=1/s;last.set(1e6,0,0)
 }
 export function draw(mode){
+ // Keep precision for overlapping crowns, roofs and ridges tens of kilometres away.
+ const near=mode==='fly'?3:.12
+ if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
  if(camera.position.distanceTo(last)>(mode==="drive"?.28:mode==="fly"?80:4)){
   last.copy(camera.position)
   const center=last.clone()

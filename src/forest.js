@@ -1,5 +1,6 @@
-import {canopy,waterAt,nearestLine,biome,atlas} from './region.js'
-import {T,V,renderer,seed,add,material,clamp,mix} from './world.js'
+import {occupied,buildings,entry} from './sites.js'
+import {paintDistrict,canopy,waterAt,nearestLine,biome,atlas} from './region.js'
+import {sun,T,V,renderer,seed,add,material,clamp,mix} from './world.js'
 import {trees,tex,height,outer,ground} from './terrain.js'
 const TAU=2*Math.PI,R=seed(7147)
 function canvas(w,h){
@@ -215,7 +216,7 @@ function woodland(i,j){
   const density=(.07+.88*canopy(x,z))*(.92+.17*Math.sin(x*.017+z*.027)+.12*Math.cos(z*.071-x*.046))
   if(random()>density*clamp((y-600)/1000,.12,1)*clamp((3310-y)/600,0,1)*clamp((6-slope)/2,0,1))continue
   const zone=biome(x,z)
-  if(zone===2||nearestLine(x,z)?.gap<2.3)continue
+  if(zone===2||occupied(x,z,5,true)||entry(x,z)!==undefined||nearestLine(x,z)?.gap<2.3)continue
   const giant=zone===1&&random()<.29
   const h=giant?42+random()*32:(9+random()*27)*clamp((y-500)/915,.39,1)*clamp((3540-y)/800,.34,1)
   const w=giant?2.65:Math.pow(h/28,.74)*(.77+random()*.55)
@@ -236,6 +237,7 @@ export function refreshForest(p,r){
   lists.push(tiles.get(key))
  }
  for(const key of tiles.keys())if(!active.has(key))tiles.delete(key)
+ paintDistrict(p,lists,sun,buildings)
  for(let list of lists)for(let t of list){
   const {x,z,w,h,a,b,y,type}=t,d=(x-p.x)**2+(z-p.z)**2
   if(d>1765**2)continue

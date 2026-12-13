@@ -25,7 +25,7 @@ try{
  })
  await page.goto('http://127.0.0.1:5173/')
  await page.waitForSelector('#start:enabled',{timeout:60000})
- for(const i of (process.argv.length>2?process.argv.slice(2).map(Number):Array.from({length:12},(_,i)=>i))){
+ for(const i of (process.argv.length>2?process.argv.slice(2).map(Number):Array.from({length:16},(_,i)=>i))){
   console.log(i,await page.evaluate(index=>window.visit(index),i))
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
   const data=await page.evaluate(()=>window.previewPhoto())

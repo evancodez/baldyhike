@@ -1,3 +1,4 @@
+import {buildings,lots} from './sites.js'
 import {atlas} from './region.js'
 import {src,clamp} from './world.js'
 const relief=new Image(),paths=[],catalog=[[],[],[],[]]
@@ -56,6 +57,13 @@ function draw(g,x,z,s,mini=false,chosen=null){
   g.stroke(paths[i]);g.setLineDash([])
  }
  g.globalAlpha=1
+ if(s>.22){
+  for(const site of [...lots,...buildings]){
+   if(Math.abs(site.x-x)>w/(2*s)+150||Math.abs(site.z-z)>h/(2*s)+150)continue
+   g.fillStyle=site.lot?'#c7b8886b':'#f5ce97'
+   g.fill(makePath(site.path))
+  }
+ }
  if(chosen?.line){
   g.strokeStyle='#fff7ac';g.lineWidth=6/s;g.stroke(chosen.line)
  }

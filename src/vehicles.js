@@ -1,3 +1,4 @@
+import {occupied} from './sites.js'
 import {T,V,add,material,clamp,mix} from './world.js'
 import {height} from './terrain.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -72,7 +73,7 @@ function aircraft(){
 aircraft()
 export const flight={speed:74,bank:0,pitch:0,yaw:1.75}
 export function launchFlight(p,heading=1.75){
- Object.assign(flight,{speed:80,bank:0,pitch:0,yaw:heading})
+ Object.assign(flight,{clear:false,speed:80,bank:0,pitch:0,yaw:heading})
  plane.visible=true;p.y=Math.max(height(p.x,p.z)+580,p.y+60)
 }
 export function fly(dt,p,k,camera,orbit,look){
@@ -97,6 +98,11 @@ export function fly(dt,p,k,camera,orbit,look){
  camera.position.copy(p).addScaledVector(new V(Math.sin(yaw)*Math.cos(angle),-Math.sin(angle),Math.cos(yaw)*Math.cos(angle)),-19)
  camera.position.y=Math.max(camera.position.y,height(camera.position.x,camera.position.z)+8)
  camera.lookAt(p.x,p.y+1.38,p.z)
+ plane.visible=!f.clear
+ if(f.clear){
+  camera.position.copy(p)
+  camera.rotation.set(f.pitch-look-.14,yaw+Math.PI,0,'YXZ')
+ }
  camera.rotateZ(-f.bank*.16)
  return v
 }
@@ -163,7 +169,7 @@ export function blocked(x,z,yaw,hits,lake){
  const fx=Math.sin(yaw),fz=Math.cos(yaw)
  for(let offset of [-1.36,0,1.36]){
   const a=x+fx*offset,b=z+fz*offset
-  if(!inside(a,b)||lake(a,b))return true
+  if(!inside(a,b)||lake(a,b)||occupied(a,b,1))return true
   for(let [u,v,r,h] of hits)if(!(h<=.57)&&(a-u)**2+(b-v)**2<(r+.88)**2)return true
   const water=nearestLine(a,b)
   if((waterAt(a,b)||water?.seg.kind===4&&water.gap<0)&&!(nearestLine(a,b,2)?.gap<0))return true

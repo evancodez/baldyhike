@@ -1,3 +1,4 @@
+import {occupied,buildings,entry} from './sites.js'
 import {biome,waterAt,nearestLine,atlas,marble} from './region.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {T,V,clock,sun,add,material,seed,clamp} from './world.js'
@@ -162,7 +163,7 @@ function grow(i,j){
   for(let k=0;k<(meadow?276:205);k++){
    let x=(i+r())*10,z=(j+r())*10
 
-   if(waterAt(x,z))continue
+   if(waterAt(x,z)||occupied(x,z,1.3,true)||entry(x,z)!==undefined)continue
    let [dist,cover,rock]=ground(x,z)
    if(dist<0&&nearestLine(x,z)?.seg.kind>=2)continue
    let u=r(),v=r(),a=r()*tau,b=.6+r()*.46,s=r(),f=r(),h=height(x,z)
@@ -316,7 +317,7 @@ function trailheads(){
  }
 }
 export function camp(){
- lodgepole();trailheads()
+ lodgepole();trailheads();entrances()
  const [x,z]=route.way[0]
  board(14422.8,10545.7,-1.38,'TOKOPAH FALLS  →',2.8)
  board(x-1.3,z+6.3,2.74,'←  BIG BALDY')
@@ -453,4 +454,73 @@ export function pollen(){
   void main(){gl_FragColor=vec4(1.,.9,.62,opacity*(1.-smoothstep(.12,.5,length(gl_PointCoord-.5))));}`
  })
  const dust=add(new T.Points(g,m),false);dust.frustumCulled=false
+}
+
+// Timber entry porches, fascia lettering and benches at named visitor buildings.
+function entrances(){
+ const trim='#936441',rail='#4a3020',granite='#897969'
+ for(const {door,level,name,kind,path} of buildings){
+  if(kind==='roof'){
+   for(let j=0;j<path.length;j++){
+    const [x,z]=path[j],[a,b]=path[(j+1)%path.length]
+    const y=height(x,z)
+    block(x,(level+3.51+y)/2,z,.34,level+3.56-y,.34,rail)
+    block(x,y+.43,z,.63,1,.63,granite)
+    block((x+a)/2,level+3.39,(z+b)/2,.28,.36,Math.hypot(a-x,b-z),rail,Math.atan2(a-x,b-z))
+    trunks.push([x,z,.58])
+   }
+   continue
+  }
+  if(!door)continue
+  const {x,z,angle,length}=door
+  const cs=Math.cos(angle),sn=Math.sin(angle)
+  const w=Math.min(length*.43,5.8)
+  const local=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs]
+  const groups=new Map()
+  function part(u,y,v,b,h,l,c,roll=0){
+   const [a,d]=local(u,v)
+   const g=cube.clone()
+   g.scale(b,h,l);g.rotateZ(roll);g.rotateY(angle);g.translate(a,level+y,d)
+   if(!groups.has(c))groups.set(c,[])
+   groups.get(c).push(g)
+  }
+  part(0,-.36,1.77,2*w,.97,3.56,granite)
+  part(0,.148,1.77,2*w+.04,.082,3.59,trim)
+  part(0,-.34,3.77,3.54,.82,.55,granite)
+  part(0,2.88,3.22,w*2+.24,.32,.28,rail)
+  part(0,3.06,1.82,2*w+.6,.18,3.91,'#393c36')
+  for(const sign of [-1,1]){
+   const u=(w-.32)*sign
+   for(const v of [.24,3.19]){
+    part(u,.53,v,.58,.86,.58,granite)
+    part(u,1.82,v,.29,2.23,.29,rail)
+    part(u-sign*.52,2.37,v,.15,1.46,.15,trim,-sign*.77)
+    trunks.push([...local(u,v),.52])
+   }
+   part(u,2.85,1.69,.26,.23,3.8,rail)
+   part(u,1.02,1.76,.14,.13,3,trim)
+   for(let v=.65;v<3;v+=.24)part(u,.58,v,.068,.82,.068,rail)
+   if(w>4){
+    part(sign*3.12,.64,.63,2.12,.14,.5,trim)
+    part(sign*3.12,.92,.39,2.12,.44,.105,trim)
+    for(const leg of [-.78,.78])part(sign*3.12+leg,.39,.63,.17,.48,.46,rail)
+   }
+   part(sign*.85,1.34,.077,.14,2.45,.17,rail)
+  }
+  for(let u=-w;u<=w;u+=.78)part(u,2.927,1.9,.116,.176,4,trim)
+  const sw=Math.min(2*w,Math.max(4,name.length*.246))
+  part(0,2.89,3.834,sw+.18,.654,.22,rail)
+  const [a,b]=local(0,3.954)
+  poster(a,level+2.89,b,sw,.536,angle,(g,W,H)=>{
+   g.fillStyle='#483120';g.fillRect(0,0,W,H)
+   g.strokeStyle='#cbab72';g.lineWidth=2;g.strokeRect(3,3,W-6,H-6)
+   g.fillStyle=cream;g.font='bold '+H*.55+'px Georgia'
+   g.textAlign='center';g.textBaseline='middle'
+   g.fillText(name.toUpperCase(),W/2,H*.53,W*.94)
+  })
+  for(const [color,parts] of groups){
+   const mesh=add(new T.Mesh(mergeGeometries(parts),mats[color]??=colorMat(color)))
+   for(const g of parts)g.dispose()
+  }
+ }
 }

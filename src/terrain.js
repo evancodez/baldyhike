@@ -1,4 +1,4 @@
-import {unpack,waterAt,canopy,reliefHeight,tokopah,landscape,readAtlas,regionalHeight,prepare,nearestLine,contour,ink,origin,paintRoutes,biome} from './region.js'
+import {overview,center,unpack,waterAt,canopy,reliefHeight,tokopah,landscape,readAtlas,regionalHeight,prepare,nearestLine,contour,ink,origin,paintRoutes,biome} from './region.js'
 import {scene} from './world.js'
 import {T,V,bytes,src,texture,clamp,mix,add,material} from './world.js'
 export let route,heights,mask,trees,tex={},lands={}
@@ -18,7 +18,7 @@ export function outer(x,z){
  if(r<4500)return mix(sample(lands[16],577,(x-700)/16+288,(z-1500)/16+288)/4,h,(r-3550)/950)
  const edge=Math.min(x+24576,73728-x,z+61440,49152-z)
  if(edge>0)return h
- return mix(h,sample(lands[256],577,(x-700)/256+288,(z-1500)/256+288)/4,clamp(-edge/2000,0,1))
+ return mix(h,sample(lands.horizon,1153,(x-24576)/256+576,(z+6144)/256+576)/4,clamp(-edge/2000,0,1))
 }
 // Sub-grid rock outcrops on unsurveyed slopes. Every terrain level and
 // the wheel/foot contact queries sample the same world-space relief.
@@ -58,7 +58,11 @@ export async function load(){
  const data=['pine_bark','forest_ground_04','rocky_trail','rock_boulder_dry']
  await Promise.all([readAtlas(),
   ...data.flatMap((n,i)=>['Diffuse','nor_gl'].map(async(k,j)=>tex[['bark','duff','path','stone'][i]+(j?'N':'')]=await texture(n+'_'+k+'.jpg'))),
-  ...[16,64,256].map(async n=>lands[n]=new Int16Array(await bytes('land'+n+'.bin'))),
+  bytes('land16.bin').then(b=>lands[16]=new Int16Array(b)),
+  bytes('horizon.bin').then(b=>lands.horizon=new Int16Array(b)),
+  texture('exposure.jpg').then(t=>{
+   t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.flipY=false;tex.exposure=t
+  }),
   window.assets?.['height-delta.gz']?unpack('height-delta.gz').then(b=>{
    heights=new Uint16Array(b)
    for(let i=1;i<heights.length;i++)heights[i]+=heights[i-1]
@@ -77,7 +81,12 @@ export async function load(){
  prepare(base)
 }
 const hills=`
-uniform sampler2D landscape,ortho,reliefHeight;
+uniform sampler2D landscape,ortho,reliefHeight,exposure,overview;
+uniform vec2 center;
+vec3 district(vec3 p){
+ vec2 coord=(p.xz-center)/3072.;
+ return texture2D(overview,coord+.5).rgb*(1.-smoothstep(.38,.49,length(coord)));
+}
 vec2 regionalUV(vec2 p){return ((p+vec2(24576.,61440.))/24.+.5)/vec2(4097.,4609.);}
 // Intersect the reflected sightline with the elevation grid. The first
 // ridge hit supplies the colour of the reflected slope and tree line.
@@ -115,8 +124,25 @@ vec3 reservoir(vec3 p,vec3 view,vec3 deep,float distanceToEye){
 vec4 land(vec3 p){
  return texture2D(landscape,regionalUV(p.xz));
 }
+float meters(vec2 uv){
+ return dot(textureLod(reliefHeight,uv,0.).rg,vec2(32640.,127.5));
+}
+float shadowAt(vec3 sky,float evening){
+ return sun.y<.25?sky.r:(sun.y>.6?sky.b:evening);
+}
 vec3 hills(vec3 p, vec3 n){
- vec4 zone=land(p);
+ vec2 uv=regionalUV(p.xz);
+ float edge=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
+ float inside=smoothstep(.0,.01,edge);
+ float range=length(p-cameraPosition);
+ // Shade the full elevation grid even on the coarse triangles at the skyline.
+ if(range>520.&&inside>0.){
+  vec2 stepUV=vec2(.7)/vec2(4097.,4609.);
+  vec3 slope=vec3(meters(uv-vec2(stepUV.x,0.))-meters(uv+vec2(stepUV.x,0.)),
+                  33.6,meters(uv-vec2(0.,stepUV.y))-meters(uv+vec2(0.,stepUV.y)));
+  n=normalize(mix(n,normalize(slope),inside*.89*smoothstep(520.,2850.,range)));
+ }
+ vec4 zone=mix(vec4(.38,0.,0.,0.),land(p),inside);
  float height=p.y+noise(p.xz*.008)*170.+noise(p.xz*.056)*80.;
  float granite=smoothstep(2890.,3550.,height)+smoothstep(.2,.63,1.-n.y);
  float d=length(p-cameraPosition);
@@ -135,15 +161,25 @@ vec3 hills(vec3 p, vec3 n){
  float canopy=smoothstep(.095,.85,zone.r+.17*(v-.5));
  vec3 openLand=mix(rocks,vec3(.52,.462,.276)*(.74+.55*v),smoothstep(.074,.31,zone.r)*(1.-valley));
  vec3 c=mix(openLand,trees,canopy*(1.-clamp(granite,0.,1.)));
- vec2 uv=regionalUV(p.xz);
- float edge=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
- vec3 aerial=texture2D(ortho,uv).rgb;
+ vec3 aerial=texture2D(ortho,uv,-.42).rgb;
+ vec3 sky=texture2D(exposure,uv).rgb;
+
  float lum=dot(aerial,vec3(.22,.65,.13));
  vec3 balanced=mix(aerial,vec3(lum),.28)*vec3(.91,.97,1.04);
  balanced=balanced*(.7+.46*v+.13*ridges)+.034;
  c=mix(c,balanced,smoothstep(.0,.01,edge)*(.39+.45*smoothstep(200.,2000.,d)));
- c=mix(c,vec3(.32,.305,.276),zone.a);
- c=mix(c,vec3(.064,.265,.297)+vec3(.16,.23,.27)*v,smoothstep(.09,.71,zone.b));
+ // A layer of forest floor shadow and sunlit crowns bridges the last silhouettes.
+ float cover=canopy*(1.-smoothstep(2780.,3350.,p.y))*(1.-smoothstep(.15,.54,1.-n.y));
+ float crownsFar=noise(p.xz*.096+.32*noise(p.xz*.037));
+ float crownsLight=smoothstep(.28,.77,crownsFar);
+ float grain=1.-smoothstep(5600.,18000.,d);
+ vec3 understory=mix(c,vec3(.13,.177,.112),.57);
+ c=mix(c,understory*(.92+.64*(crownsLight-.5)*grain),cover*.92);
+ vec3 layer=district(p);
+ float nearLayer=1.-smoothstep(640.,1030.,length(p.xz-eye.xz));
+ c=mix(c,vec3(.32,.305,.276),zone.a*(1.-nearLayer));
+ c=mix(c,vec3(.261,.27,.268),layer.g*nearLayer);
+ c=mix(c,vec3(.064,.265,.297)+vec3(.16,.23,.27)*v,mix(smoothstep(.09,.71,zone.b),layer.b,nearLayer*(1.-smoothstep(.71,.89,zone.b))));
  float snowline=height+216.*(ridges-.6)+130.*(v-.5)-n.z*255.;
  c=mix(c,vec3(.943,.955,.98)*(.90+.15*v),smoothstep(4060.,4340.,snowline)*smoothstep(.46,.87,n.y)*.84);
  float shade=smoothstep(-.12,.28,dot(n,sun));
@@ -151,8 +187,10 @@ vec3 hills(vec3 p, vec3 n){
  float cracks=1.-smoothstep(.014,.042,abs(strata-.46));
  c*=1.-.32*cracks*smoothstep(.09,.41,1.-n.y)*fine;
  float cloud=.33*smoothstep(.54,.72,noise(p.xz*.00048+time*.0009)*.68+noise(p.xz*.0014)*.32);
- float occlusion=clamp(.94-zone.g*.86*(1.-smoothstep(.38,.83,sun.y))-cloud,.08,1.);
- vec3 diffuse=light(c,n,.69+.23*shade,occlusion);
+ float occlusion=clamp(.99-shadowAt(sky,zone.g)*inside*.95-cloud,.035,1.);
+ occlusion*=1.-layer.r*.83*nearLayer;
+ float ambient=(.81+.12*shade)*(1.-.52*sky.g*inside);
+ vec3 diffuse=light(c,n,ambient,occlusion);
  if(zone.b>.82&&d>160.&&d<3800.){
   vec3 lake=reservoir(p,normalize(cameraPosition-p),vec3(.04,.182,.193),d);
   diffuse=mix(diffuse,lake,smoothstep(.82,.98,zone.b)*(1.-smoothstep(2200.,3800.,d)));
@@ -225,7 +263,9 @@ void main(){
  vec3 nm=mix(mix(texture2D(duffN,uv1).rgb,texture2D(pathN,uv2).rgb,gravel),texture2D(stoneN,uv3).rgb,granite)*2.-1.;
  vec3 bumped=normalize(n+vec3(nm.x,0.,-nm.y)*.52);
  float ao=(.99-.22*m.g)*(.46+.54*smoothstep(.05,.88,m.b));
- float lit=visibility(pos+n*.055,1.-.9*m.g)*(1.-zone.g*.92*(1.-smoothstep(.38,.83,sun.y)));
+ float lit=visibility(pos+n*.055,1.-.9*m.g)*(1.-.93*shadowAt(texture2D(exposure,regionalUV(q)).rgb,zone.g));
+  vec3 wide=district(pos);
+ lit*=1.-wide.r*.83*smoothstep(42.,83.,d);
  vec3 surf=light(base,bumped,ao,lit);
  float dryCrag=smoothstep(.05,.4,1.-n.y);
  surf*=mix(vec3(1.),vec3(.76,.8,.87),dryCrag*.69);
@@ -249,7 +289,8 @@ void main(){
   sparkle=0.;
  }
  surf=mix(surf,lake*(.71+.29*lit)+sparkle*vec3(.86,.69,.43),water);
- surf=mix(surf,vec3(.245,.24,.229),zone.a*smoothstep(127.,152.,d));
+ surf=mix(surf,light(vec3(.261,.27,.268),n,.86,lit),wide.g*smoothstep(126.,154.,d));
+ surf=mix(surf,vec3(.067,.214,.244),wide.b*smoothstep(126.,154.,d));
  c=mix(surf,c,smoothstep(165.,450.,d));
  }
  gl_FragColor=vec4(air(c,pos),1.);
@@ -257,6 +298,7 @@ void main(){
 // Adaptive terrain patches. Each level converges on its parent's triangle surface.
 const cache=new Map(),N=32
 let mat,far,stamp=0
+const lod=new T.Vector2()
 function tile(x,z,step){
  const span=N*step
  const g=new T.PlaneGeometry(span,span,N,N);g.rotateX(-Math.PI/2)
@@ -280,14 +322,15 @@ function tile(x,z,step){
  return add(new T.Mesh(g,step<=8?mat:far),step<=4)
 }
 export function terrain(){
- const morph=`float weight=smoothstep(58.,96.,length(eye-pos)/uv.y);pos.y+=uv.x*weight;`
- mat=material(groundShader,{...tex,landscape,reliefHeight,ink,origin},morph)
- far=material(hills+`void main(){gl_FragColor=vec4(air(hills(pos,normalize(nor)),pos),1.);}`,{landscape,reliefHeight,ortho:tex.ortho},morph)
+ const morph=`float weight=smoothstep(58.,96.,length(vec3(eye.xz-pos.xz,lod.x))*lod.y/uv.y);pos.y+=uv.x*weight;`
+ mat=material(groundShader,{...tex,landscape,reliefHeight,ink,origin,overview,center,lod},morph)
+ far=material(hills+`void main(){gl_FragColor=vec4(air(hills(pos,normalize(nor)),pos),1.);}`,{landscape,reliefHeight,ortho:tex.ortho,exposure:tex.exposure,overview,center,lod},morph)
+ for(const m of [mat,far])m.vertexShader='uniform vec2 lod;\n'+m.vertexShader
 }
 function select(x,z,step,p,alt){
  const width=N*step
  let dx=Math.max(0,x-p.x,p.x-x-width),dz=Math.max(0,z-p.z,p.z-z-width)
- if(step>1&&Math.hypot(dx,dz,alt)<step*58){
+ if(step>1&&Math.hypot(dx,dz,alt)*lod.y<step*58){
   const half=width/2
   for(let i=0;i<2;i++)for(let j=0;j<2;j++)select(x+i*half,z+j*half,step/2,p,alt)
   return
@@ -300,10 +343,11 @@ function select(x,z,step,p,alt){
 export function detail(p){
  stamp++
  const alt=Math.max(0,p.y-height(p.x,p.z))
+ lod.set(Math.min(alt,1650),alt>90?.73:1)
  if(alt<550)paintRoutes(p.x,p.z)
  for(let i=-4;i<5;i++)for(let j=-5;j<5;j++){
   const x=i*32768,z=j*32768
-  if(Math.hypot(x+16384-p.x,z+16384-p.z)<106000)select(x,z,1024,p,alt)
+  if(Math.hypot(x+16384-p.x,z+16384-p.z)<106000)select(x,z,1024,p,lod.x)
  }
  for(const [id,t] of cache){
   if(t.userData.stamp===stamp)continue

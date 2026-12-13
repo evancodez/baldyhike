@@ -104,7 +104,7 @@ export function readPad(time,playing,mode,panel,action){
  }else{
   const command=mode==='walk'&&press(1)?'KeyJ':mode==='walk'&&press(11)?'KeyP':mode==='walk'&&press(10)?'KeyZ':press(9)?'Escape':press(8)?'KeyM':press(2)?'KeyG':press(3)?'KeyV':
    press(1)&&mode!=='walk'?(mode==='drive'?'KeyG':'KeyV'):
-   press(0)?(mode==='drive'?'KeyC':mode==='walk'?'KeyF':'KeyR'):
+   press(0)?(mode==='walk'?'KeyF':'KeyC'):
    press(12)?'KeyR':press(13)?'KeyH':press(14)?'KeyB':press(15)&&mode==='walk'?'KeyX':null
   if(command)action(command)
  }

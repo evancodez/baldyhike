@@ -14,7 +14,7 @@ try{
  await page.route('**/src/main.js*',async route=>{
   const res=await route.fetch()
   await route.fulfill({response:res,body:await res.text()+`
-  window.current=()=>({playing,mode,speed,localTrail,controller,follow,yaw,hood:auto.hood,menu:panel.open,focus:document.activeElement.id})
+  window.current=()=>({playing,mode,speed,localTrail,controller,follow,yaw,hood:auto.hood,clear:flight.clear,menu:panel.open,focus:document.activeElement.id})
   `})
  })
  await page.goto('http://127.0.0.1:5173/')
@@ -43,6 +43,8 @@ try{
  console.log('Driving',car)
  assert.ok(car.speed>0)
  assert.equal((await press(3)).mode,'fly')
+ assert.equal((await press(0)).clear,true)
+ assert.equal((await press(0)).clear,false)
  assert.equal((await press(1)).mode,'walk')
  assert.equal((await press(8)).menu,true)
  await press(5)

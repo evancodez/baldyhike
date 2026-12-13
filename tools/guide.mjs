@@ -12,7 +12,7 @@ try{
  const game=pathToFileURL(resolve('Big Baldy.html')).href
  await page.goto(game)
  await page.click('#guide',{timeout:60000})
- assert.equal(await page.locator('#sights button').count(),12)
+ assert.equal(await page.locator('#sights button').count(),16)
  await page.evaluate(()=>Promise.all([...document.querySelectorAll('#sights img')].map(i=>i.decode())))
  await page.screenshot({path:'research/guide.jpg',quality:89})
  await page.getByRole('button',{name:'Crescent Meadow'}).click()
