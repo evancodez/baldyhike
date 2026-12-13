@@ -155,11 +155,13 @@ export function park(p,q){
  Object.assign(auto,{yaw:Math.atan2(q.seg.dx,q.seg.dz),speed:0,steer:0,hood:false})
  car.visible=true
 }
+// An absent height denotes a rigid obstacle (standing tree, building or post).
+const climb=1.32
 // Sample the tops of climbable rocks under each tyre and the ground around its contact patch.
 export function contact(x,z,hits){
  let lift=0
  for(const [a,b,r,h] of hits){
-  if(!h||h>.57||Math.abs(x-a)>r+.16||Math.abs(z-b)>r+.16)continue
+  if(!h||h>climb||Math.abs(x-a)>r+.16||Math.abs(z-b)>r+.16)continue
   const t=((x-a)**2+(z-b)**2)/(r+.16)**2
   if(t<1)lift=Math.max(lift,h*Math.sqrt(1-t))
  }
@@ -170,9 +172,10 @@ export function blocked(x,z,yaw,hits,lake){
  for(let offset of [-1.36,0,1.36]){
   const a=x+fx*offset,b=z+fz*offset
   if(!inside(a,b)||lake(a,b)||occupied(a,b,1))return true
-  for(let [u,v,r,h] of hits)if(!(h<=.57)&&(a-u)**2+(b-v)**2<(r+.88)**2)return true
+  for(let [u,v,r,h] of hits)if(!(h<=climb)&&(a-u)**2+(b-v)**2<(r+.88)**2)return true
   const water=nearestLine(a,b)
-  if((waterAt(a,b)||water?.seg.kind===4&&water.gap<0)&&!(nearestLine(a,b,2)?.gap<0))return true
+  const camp=a>1000&&a<1250&&b>60&&b<340
+  if((!camp&&waterAt(a,b)||water?.seg.kind===4&&water.gap<0)&&!(nearestLine(a,b,2)?.gap<0))return true
  }
  return false
 }
@@ -192,10 +195,26 @@ export function drive(dt,p,k,camera,orbit,look,hits,lake){
  for(let i=0;i<count;i++){
   const step=c.speed*dt/count
   const yaw=c.yaw+step*c.steer*(off?.286:.218)/(1+.005*c.speed*c.speed)
-  const x=p.x+Math.sin(yaw)*step,z=p.z+Math.cos(yaw)*step
+  const dx=Math.sin(yaw)*step,dz=Math.cos(yaw)*step
+  let x=p.x+dx,z=p.z+dz
+  if(blocked(x,z,yaw,hits,lake)){
+   // Slide along a glancing contact. Never accept a position that intersects
+   // a trunk, and keep head-on impacts solid even at boost speed.
+   let clear=false
+   for(const side of [turn||1,turn?-turn:-1]){
+    const u=p.x+dx*.48+dz*.5*side,v=p.z+dz*.48-dx*.5*side
+    if(!blocked(u,v,yaw,hits,lake)){x=u;z=v;clear=true;break}
+   }
+   if(!clear){c.hit=Math.abs(c.speed)>2;c.speed=0;break}
+   c.speed*=.96
+  }
   const y=height(x,z)
-  if(blocked(x,z,yaw,hits,lake)||Math.abs(y-p.y)>Math.abs(step)*(k.KeyX?1.27:.88)+.06&&!(nearestLine(x,z,2)?.gap<0)){
-   c.hit=Math.abs(c.speed)>2;c.speed=0;break
+  // Evaluate the grade across the wheelbase. A sharp lip under one tyre
+  // should move the suspension without acting like a cliff.
+  if(Math.abs(y-p.y)>Math.abs(step)*1.05+.07&&!(nearestLine(x,z,2)?.gap<0)){
+   const a=Math.sin(yaw)*1.36,b=Math.cos(yaw)*1.36
+   const grade=Math.abs(height(x+a,z+b)-height(x-a,z-b))/2.72
+   if(grade>(k.KeyX?2.2:1.7)&&Math.abs(y-p.y)>Math.abs(step)*1.6+.025){c.hit=Math.abs(c.speed)>2;c.speed=0;break}
   }
   c.yaw=yaw;p.set(x,y,z)
  }
@@ -207,7 +226,7 @@ export function drive(dt,p,k,camera,orbit,look,hits,lake){
  const [lr,lf,rr,rf]=levels
  const pitch=Math.atan((lf+rf-lr-rr)/5.464),bank=Math.atan((rr+rf-lr-lf)/3.724)
  const alpha=dt?1-Math.exp(-dt*12):1
- const body=Math.max(p.y-.15,(lr+lf+rr+rf)*.25)
+ const body=Math.max(p.y-.15,(lr+lf+rr+rf)*.25,contact(p.x,p.z,hits)-.29)
  c.lift=mix(c.lift||0,body-p.y,alpha)
  c.pitch=mix(c.pitch||0,pitch,alpha)
  c.bank=mix(c.bank||0,bank,alpha)

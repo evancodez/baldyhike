@@ -49,6 +49,10 @@ Run `python3 research/sites.py` and `python3 research/skyline.py` with the resea
 
 ### Montecito landmarks
 
+In Park map → Drive, search for **Montecito Camp Road · Lake & Lodge**. The approach starts on Generals Highway and follows the paved [east-shore branch](https://www.openstreetmap.org/way/1293527145) past parking to the lodge. The west-side track remains unpaved. The simulation does not establish real-world access rights.
+
+The SUV climbs fallen logs and rocks up to 1.32 m of exposed height. Standing trees, large boulders and buildings still block the car. Hold X for low-speed crawling on steeper ground.
+
 The two tennis courts, lakeside parking, pool and theatre use [OpenStreetMap](https://www.openstreetmap.org/copyright) geometry (ways 1419151017–18, 314517512–14 and 314521010, ODbL). The lodge combines two intersecting wings. Approximate ridge heights use local 3DEP survey returns, which can include trees. The 2022 aerial image informed dock alignment and roof tones. Cabin features reference [summer lodging descriptions](https://www.mslodge.com/summerlodgingrates). Boats, parked cars, seating, trim, siding and deck furnishings are illustrative.
 
 ## Big Baldy geography

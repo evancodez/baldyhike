@@ -225,7 +225,7 @@ export function scatter(p,air){
    if(d<45&&(kind===2&&w>.18||kind===3)){
     const e=matrix.elements
     if(kind===2)rockHits.push([e[12],e[14],w*.84+.16,Math.max(.03,e[5]*.76-w*.25)])
-    else for(let t=-.46;t<.5;t+=.09)rockHits.push([e[12]+t*e[4],e[14]+t*e[6],.34])
+    else for(let t=-.46;t<.5;t+=.09)rockHits.push([e[12]+t*e[4],e[14]+t*e[6],.34,.23])
    }
    m.setMatrixAt(m.count,matrix);m.setColorAt(m.count++,tint.setRGB(v,v,v))
   }
@@ -301,7 +301,7 @@ function lodgepole(){
    blocks.setMatrixAt(blocks.count,obj.matrix)
    const c=.66+random()*.41
    blocks.setColorAt(blocks.count++,tint.setRGB(c,c,c))
-   if(size>1)trunks.push([x,z,size*.87])
+   if(size>1)trunks.push([x,z,size*.87,size*.4])
   }
  }
 }

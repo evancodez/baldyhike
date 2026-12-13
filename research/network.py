@@ -26,7 +26,14 @@ for i,key,kind in [('1-7','RDNAME',3),('2-13','TRLNAME',1),('2-14','NAME',1),('4
     elif coords:
      if len(coords)>1:data['lines'].append([k,name,coords,i+'-'+str(j)])
      coords=[]
-for n in [28561040,1434228118,1434228119,314517544,314517540,314517543,1293527146,942271776,942271777]:
+# The first point of 1434228118 lies on the final segment of highway 1-7-460.
+approach=[]
+for n in [1434228118,1434228119,28561040,1293527145]:
+ path=way(n).tolist()
+ assert not approach or approach[-1]==path[0]
+ approach.extend(path if not approach else path[1:])
+data['lines'].append([3,'Montecito Camp Road · Lake & Lodge',approach,'osm1434228118'])
+for n in [314517544,314517540,314517543,1293527146,942271776,942271777]:
  data['lines'].append([2,'Montecito Camp Road' if n not in [942271776,942271777,1293527146] else 'Big Baldy Road',way(n).tolist(),'osm'+str(n)])
 for i,t in [('1-10','parks'),('4-1','groves'),('4-4','meadows')]:
  for o in layer(i):

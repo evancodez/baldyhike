@@ -14,6 +14,38 @@ try{
     for(let j=0;j<steps;j++)move(1/60)
     return {mode,speed,y:p.y,ground:height(p.x,p.z),distance,total,localTrail,follow,arrived,returning}
    }
+   window.checkCamp=()=>{
+    const [kind,name,path]=atlas.lines.find(l=>l[3]==='osm1434228118')
+    const collisions=[]
+    for(let i=1;i<path.length;i++){
+     const [x,z]=path[i-1],[a,b]=path[i],dir=Math.atan2(a-x,b-z)
+     if(i===1||Math.hypot(x-p.x,z-p.z)>19){
+      p.copy(pt(x,z));camera.position.copy(p);last.x=Infinity;refresh()
+     }
+     for(let j=0;j<10;j++){
+      const u=x+(a-x)*j/10,v=z+(b-z)*j/10
+      if(blocked(u,v,dir,obstacles,inLake)){
+       collisions.push([u,v,obstacles.filter(([X,Z,r])=>Math.hypot(X-u,Z-v)<r+2.4).slice(0,2)])
+       break
+      }
+     }
+    }
+    // Drive the shoreline under power with a fallen log and a tall rock in the way.
+    beginDrive(nearestLine(1211,179,2))
+    const start=p.clone(),dir=new V(Math.sin(auto.yaw),0,Math.cos(auto.yaw))
+    const bumps=[.23,1.18].map((h,i)=>{
+     const q=start.clone().addScaledVector(dir,6+12*i)
+     return [q.x,q.z,i?1.2:1,h]
+    })
+    let lift=0
+    for(let step=0;step<180;step++){
+     drive(1/60,p,{KeyW:true},camera,0,0,[...obstacles,...bumps],inLake)
+     lift=Math.max(lift,auto.lift)
+    }
+    const travelled=p.distanceTo(start)
+    beginDrive(nearestLine(1211,179,2))
+    return {kind,name,count:path.length,collisions,lift,travelled}
+   }
    window.physics=()=>{
     const t=forestHits.find(([x,z])=>Math.hypot(p.x-x,p.z-z)<35)
     const [a,b]=t
@@ -29,9 +61,13 @@ try{
     drive(.1,p,{KeyS:true},camera,0,0,[[barrier.x,barrier.z,.3]],inLake)
     const reverse=p.distanceTo(stop)>0&&auto.speed<0
     park(p,nearestLine(origin.x,origin.z,2))
-    const block=blocked(p.x,p.z,auto.yaw,[[p.x,p.z,1,1]],inLake)
+    const block=blocked(p.x,p.z,auto.yaw,[[p.x,p.z,1,1.7]],inLake)
     const crawl=!blocked(p.x,p.z,auto.yaw,[[p.x,p.z,1,.38]],inLake)
-    return {tree,lift,impact,reverse,block,crawl}
+    const roll=[.23,.86,1.2].every(h=>{
+     const bump=[[p.x,p.z,.6,h]]
+     return !blocked(p.x,p.z,auto.yaw,bump,inLake)&&contact(p.x,p.z,bump)>p.y+h-.02
+    })
+    return {tree,lift,impact,reverse,block,crawl,roll}
    }
   `})
  })
@@ -82,5 +118,11 @@ try{
  await page.click('#go')
  assert.equal((await state()).localTrail,'Mist Falls')
  await shot('mist-trail')
+ const camp=await page.evaluate(()=>window.checkCamp())
+ console.log(JSON.stringify(camp).slice(0,1200))
+ await shot('shore-road')
+ assert.equal(camp.kind,3)
+ assert.ok(camp.travelled>30&&camp.lift>.2)
+ assert.deepEqual(camp.collisions,[])
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
