@@ -1,0 +1,9 @@
+node_modules/
+research/lib/
+research/*.log
+research/*.jpg
+research/*.png
+research/*.npz
+research/*.pdf
+research/__pycache__/
+.DS_Store

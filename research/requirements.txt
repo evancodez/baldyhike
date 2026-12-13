@@ -1,0 +1,6 @@
+numpy
+scipy
+pillow
+pyproj
+laspy[lazrs]
+requests
